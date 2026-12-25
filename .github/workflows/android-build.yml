@@ -32,6 +32,25 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      
+      - name: Validate Android Manifest
+        run: |
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          files = list(Path("app/src").rglob("AndroidManifest.xml"))
+
+          print("Manifest files found:", len(files))
+
+          for file in files:
+              print("\nChecking:", file)
+              print(file.read_text(encoding="utf-8-sig"))
+              ET.parse(file)
+              print("XML syntax: VALID")
+          PY
+
+
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
 
