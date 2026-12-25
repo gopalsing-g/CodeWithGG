@@ -9,7 +9,6 @@ import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Bundle
 import android.view.Gravity
-import android.view.View
 import android.view.animation.*
 import android.widget.*
 import android.text.Editable
@@ -98,21 +97,9 @@ class MainActivity : Activity() {
             .setInterpolator(DecelerateInterpolator())
             .start()
 
-        main.addView(
-            label("CODEWITHGG", 29, purple, true)
-        )
-
-        main.addView(
-            label("Learn. Build. Grow.", 23, white, true)
-        )
-
-        main.addView(
-            label(
-                "Your Programming Learning Hub",
-                15,
-                gray
-            )
-        )
+        main.addView(label("CODEWITHGG", 29, purple, true))
+        main.addView(label("Learn. Build. Grow.", 23, white, true))
+        main.addView(label("Your Programming Learning Hub", 15, gray))
 
         addSection(
             main,
@@ -120,37 +107,19 @@ class MainActivity : Activity() {
             "Learn programming, software development and real-world technologies with practical tutorials."
         )
 
-        addButton(
-            main,
-            "▶  Visit YouTube Channel",
-            purple
-        ) {
+        addButton(main, "▶ Visit YouTube Channel", purple) {
             openLink(channel)
         }
 
-        addButton(
-            main,
-            "Subscribe to CodeWithGG",
-            Color.rgb(210, 45, 65)
-        ) {
+        addButton(main, "Subscribe to CodeWithGG", Color.rgb(210, 45, 65)) {
             openLink(channel)
         }
 
-        main.addView(
-            label("🚀 Explore Learning Courses", 23, white, true)
-        )
-
-        main.addView(
-            label(
-                "21 Programming and Technology Playlists",
-                14,
-                gray
-            )
-        )
+        main.addView(label("🚀 Explore Learning Courses", 23, white, true))
+        main.addView(label("21 Programming and Technology Playlists", 14, gray))
 
         // Search bar
-
-         searchBox = EditText(this).apply {
+        searchBox = EditText(this).apply {
             hint = "🔍 Search Python, Java, SQL..."
             setHintTextColor(Color.LTGRAY)
             setTextColor(white)
@@ -159,33 +128,26 @@ class MainActivity : Activity() {
             setPadding(dp(16), dp(12), dp(16), dp(12))
             background = rounded(card, 16)
         }
-        
+
         main.addView(searchBox, margin(15))
 
-        // Course cards container
+        // Course cards
         courseLayout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
         }
 
         main.addView(courseLayout)
-
         displayCourses("")
 
         // Search functionality
         searchBox.addTextChangedListener(object : TextWatcher {
 
             override fun beforeTextChanged(
-                s: CharSequence?,
-                start: Int,
-                count: Int,
-                after: Int
+                s: CharSequence?, start: Int, count: Int, after: Int
             ) {}
 
             override fun onTextChanged(
-                s: CharSequence?,
-                start: Int,
-                before: Int,
-                count: Int
+                s: CharSequence?, start: Int, before: Int, count: Int
             ) {
                 displayCourses(s.toString())
             }
@@ -199,14 +161,12 @@ class MainActivity : Activity() {
             "Explore practical projects and hands-on development tutorials."
         )
 
-        addButton(
-            main,
-            "▶ Explore Live Projects",
-            Color.rgb(0, 150, 130)
-        ) {
-            openLink(
-                playlists.last().second
-            )
+        addButton(main, "▶ Watch Live Projects in App", Color.rgb(0, 150, 130)) {
+            openPlaylistInApp("Live Projects", playlists.last().second)
+        }
+
+        addButton(main, "▶ Open Live Projects in YouTube", Color.rgb(210, 45, 65)) {
+            openLink(playlists.last().second)
         }
 
         addSection(
@@ -215,31 +175,19 @@ class MainActivity : Activity() {
             "Share our programming learning platform with your friends and students."
         )
 
-        addButton(
-            main,
-            "Share Channel",
-            purple
-        ) {
+        addButton(main, "Share Channel", purple) {
             shareChannel()
         }
 
         main.addView(
-            label(
-                "Made with ❤️ by CodeWithGG",
-                14,
-                gray
-            ).apply {
+            label("Made with ❤️ by CodeWithGG", 14, gray).apply {
                 gravity = Gravity.CENTER
                 setPadding(0, dp(25), 0, dp(10))
             }
         )
 
         main.addView(
-            label(
-                "CodeWithGG © 2026",
-                12,
-                gray
-            ).apply {
+            label("CodeWithGG © 2026", 12, gray).apply {
                 gravity = Gravity.CENTER
             }
         )
@@ -255,60 +203,47 @@ class MainActivity : Activity() {
         }
 
         if (filtered.isEmpty()) {
-            courseLayout.addView(
-                label("No courses found.", 16, gray)
-            )
+            courseLayout.addView(label("No courses found.", 16, gray))
         }
 
         filtered.forEachIndexed { index, playlist ->
-
-            addCourseCard(
-                playlist.first,
-                playlist.second,
-                index
-            )
+            addCourseCard(playlist.first, playlist.second, index)
         }
     }
 
-    // Attractive course card
+    // Playlist card with two playback options
     private fun addCourseCard(
         title: String,
         url: String,
         index: Int
     ) {
 
-        val row = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(13), dp(12), dp(13), dp(12))
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(13), dp(13), dp(13), dp(13))
             background = rounded(card, 18)
-            isClickable = true
-            isFocusable = true
             elevation = dp(4).toFloat()
         }
 
-        // Technology badge
+        val topRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+
         val badge = TextView(this).apply {
             text = technologyBadge(title)
             textSize = 13f
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
             setTextColor(white)
-            background = rounded(
-                technologyColor(title),
-                14
-            )
+            background = rounded(technologyColor(title), 14)
         }
 
-        row.addView(
+        topRow.addView(
             badge,
-            LinearLayout.LayoutParams(
-                dp(58),
-                dp(48)
-            )
+            LinearLayout.LayoutParams(dp(58), dp(48))
         )
 
-        // Course title
         val name = TextView(this).apply {
             text = title
             textSize = 15f
@@ -318,7 +253,7 @@ class MainActivity : Activity() {
             setPadding(dp(14), 0, dp(5), 0)
         }
 
-        row.addView(
+        topRow.addView(
             name,
             LinearLayout.LayoutParams(
                 0,
@@ -327,7 +262,6 @@ class MainActivity : Activity() {
             )
         )
 
-        // Arrow
         val arrow = TextView(this).apply {
             text = "›"
             textSize = 30f
@@ -335,56 +269,87 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
         }
 
-        row.addView(arrow)
+        topRow.addView(arrow)
+        container.addView(topRow)
 
-        row.setOnClickListener {
-
-            row.animate()
-                .scaleX(0.96f)
-                .scaleY(0.96f)
-                .setDuration(100)
-                .withEndAction {
-
-                    row.animate()
-                        .scaleX(1f)
-                        .scaleY(1f)
-                        .setDuration(100)
-                        .start()
-
-                    openLink(url)
-                }
-                .start()
+        // Playback buttons
+        val buttons = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
         }
 
-        courseLayout.addView(
-            row,
-            margin(12)
+        val appButton = Button(this).apply {
+            text = "▶ Watch in App"
+            textSize = 11f
+            isAllCaps = false
+            setTextColor(white)
+            background = rounded(Color.rgb(20, 135, 80), 12)
+
+            setOnClickListener {
+                openPlaylistInApp(title, url)
+            }
+        }
+
+        val youtubeButton = Button(this).apply {
+            text = "▶ YouTube"
+            textSize = 11f
+            isAllCaps = false
+            setTextColor(white)
+            background = rounded(Color.rgb(205, 35, 45), 12)
+
+            setOnClickListener {
+                openLink(url)
+            }
+        }
+
+        buttons.addView(
+            appButton,
+            LinearLayout.LayoutParams(0, dp(48), 1f).apply {
+                marginEnd = dp(5)
+            }
         )
 
-        // Staggered entrance animation
-        val animation = AnimationSet(true).apply {
+        buttons.addView(
+            youtubeButton,
+            LinearLayout.LayoutParams(0, dp(48), 1f).apply {
+                marginStart = dp(5)
+            }
+        )
 
-            duration = 450
-            interpolator = DecelerateInterpolator()
+        container.addView(buttons)
 
-            addAnimation(
-                AlphaAnimation(0f, 1f)
-            )
+        // Entrance animation
+        container.alpha = 0f
+        container.translationY = dp(20).toFloat()
 
-            addAnimation(
-                TranslateAnimation(
-                    0f,
-                    0f,
-                    dp(20).toFloat(),
-                    0f
-                )
-            )
+        courseLayout.addView(container, margin(12))
 
-            startOffset = (index * 45L)
-                .coerceAtMost(600L)
+        container.animate()
+            .alpha(1f)
+            .translationY(0f)
+            .setDuration(400)
+            .setStartDelay((index * 35L).coerceAtMost(500L))
+            .setInterpolator(DecelerateInterpolator())
+            .start()
+    }
+
+    // Open playlist inside CodeWithGG
+    private fun openPlaylistInApp(title: String, url: String) {
+
+        val intent = Intent(this, VideoPlayerActivity::class.java).apply {
+            putExtra("playlist_title", title)
+            putExtra("playlist_url", url)
         }
 
-        row.startAnimation(animation)
+        try {
+            startActivity(intent)
+        } catch (e: Exception) {
+            Toast.makeText(
+                this,
+                "Unable to open video player",
+                Toast.LENGTH_LONG
+            ).show()
+        }
     }
 
     // Technology badge labels
@@ -422,39 +387,18 @@ class MainActivity : Activity() {
         val value = title.uppercase()
 
         return when {
-            "PYTHON" in value ->
-                Color.rgb(55, 118, 171)
-
-            "SQL" in value || "DATABASE" in value ->
-                Color.rgb(0, 120, 180)
-
-            "JAVA" in value ->
-                Color.rgb(230, 100, 40)
-
-            "HTML" in value ->
-                Color.rgb(227, 79, 38)
-
-            "CSS" in value ->
-                Color.rgb(38, 77, 228)
-
-            "JAVASCRIPT" in value ->
-                Color.rgb(190, 160, 30)
-
-            "REACT" in value ->
-                Color.rgb(35, 160, 200)
-
-            "MONGO" in value ->
-                Color.rgb(0, 140, 80)
-
-            "DEVOPS" in value ->
-                Color.rgb(110, 80, 200)
-
-            "SAP" in value ->
-                Color.rgb(40, 120, 190)
-
+            "PYTHON" in value -> Color.rgb(55, 118, 171)
+            "SQL" in value || "DATABASE" in value -> Color.rgb(0, 120, 180)
+            "JAVA" in value -> Color.rgb(230, 100, 40)
+            "HTML" in value -> Color.rgb(227, 79, 38)
+            "CSS" in value -> Color.rgb(38, 77, 228)
+            "JAVASCRIPT" in value -> Color.rgb(190, 160, 30)
+            "REACT" in value -> Color.rgb(35, 160, 200)
+            "MONGO" in value -> Color.rgb(0, 140, 80)
+            "DEVOPS" in value -> Color.rgb(110, 80, 200)
+            "SAP" in value -> Color.rgb(40, 120, 190)
             "ANALYST" in value || "SCIENCE" in value ->
                 Color.rgb(20, 145, 130)
-
             else -> purple
         }
     }
@@ -472,13 +416,8 @@ class MainActivity : Activity() {
             elevation = dp(3).toFloat()
         }
 
-        box.addView(
-            label(title, 19, white, true)
-        )
-
-        box.addView(
-            label(description, 14, gray)
-        )
+        box.addView(label(title, 19, white, true))
+        box.addView(label(description, 14, gray))
 
         parent.addView(box, margin(18))
     }
@@ -491,7 +430,6 @@ class MainActivity : Activity() {
     ) {
 
         val button = Button(this).apply {
-
             text = title
             textSize = 14f
             isAllCaps = false
@@ -500,20 +438,7 @@ class MainActivity : Activity() {
             elevation = dp(3).toFloat()
 
             setOnClickListener {
-                animate()
-                    .scaleX(0.96f)
-                    .scaleY(0.96f)
-                    .setDuration(100)
-                    .withEndAction {
-                        animate()
-                            .scaleX(1f)
-                            .scaleY(1f)
-                            .setDuration(100)
-                            .start()
-
-                        action()
-                    }
-                    .start()
+                action()
             }
         }
 
@@ -528,7 +453,6 @@ class MainActivity : Activity() {
     ): TextView {
 
         return TextView(this).apply {
-
             text = value
             textSize = size.toFloat()
             setTextColor(color)
@@ -541,19 +465,14 @@ class MainActivity : Activity() {
         }
     }
 
+    // Open YouTube playlist externally
     private fun openLink(url: String) {
 
         try {
-
-            val intent = Intent(
-                Intent.ACTION_VIEW,
-                Uri.parse(url)
-            )
-
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
             startActivity(intent)
 
         } catch (e: Exception) {
-
             Toast.makeText(
                 this,
                 "Unable to open YouTube link",
@@ -564,12 +483,8 @@ class MainActivity : Activity() {
 
     private fun shareChannel() {
 
-        val intent = Intent(
-            Intent.ACTION_SEND
-        ).apply {
-
+        val intent = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
-
             putExtra(
                 Intent.EXTRA_TEXT,
                 "Learn programming with CodeWithGG!\n$channel"
@@ -577,10 +492,7 @@ class MainActivity : Activity() {
         }
 
         startActivity(
-            Intent.createChooser(
-                intent,
-                "Share CodeWithGG"
-            )
+            Intent.createChooser(intent, "Share CodeWithGG")
         )
     }
 
@@ -590,29 +502,22 @@ class MainActivity : Activity() {
     ): GradientDrawable {
 
         return GradientDrawable().apply {
-
             setColor(color)
             cornerRadius = dp(radius).toFloat()
         }
     }
 
-    private fun margin(
-        bottom: Int
-    ): LinearLayout.LayoutParams {
+    private fun margin(bottom: Int): LinearLayout.LayoutParams {
 
         return LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,
             LinearLayout.LayoutParams.WRAP_CONTENT
         ).apply {
-
             bottomMargin = dp(bottom)
         }
     }
 
     private fun dp(value: Int): Int {
-
-        return (
-            value * resources.displayMetrics.density
-        ).toInt()
+        return (value * resources.displayMetrics.density).toInt()
     }
 }
