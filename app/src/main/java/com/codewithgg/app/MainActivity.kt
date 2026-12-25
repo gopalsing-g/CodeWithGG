@@ -39,7 +39,7 @@ class MainActivity : Activity() {
         scroll.addView(layout)
         setContentView(scroll)
 
-        // CodeWithGG Branding Logo
+                // CodeWithGG Official Logo
         val logo = ImageView(this).apply {
             setImageResource(R.drawable.codewithgg_logo)
             adjustViewBounds = true
@@ -52,9 +52,11 @@ class MainActivity : Activity() {
             (220 * resources.displayMetrics.density).toInt()
         )
         
-        logoParams.bottomMargin = (16 * resources.displayMetrics.density).toInt()
+        logoParams.bottomMargin =
+            (16 * resources.displayMetrics.density).toInt()
+        
         layout.addView(logo, 0, logoParams)
-
+        
         // App Header
         layout.addView(label(
             "CODEWITHGG",
