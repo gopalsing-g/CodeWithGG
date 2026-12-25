@@ -2,73 +2,610 @@
 package com.codewithgg.app
 
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Bundle
-import android.view.Gravity
-import android.view.animation.*
-import android.widget.*
 import android.text.Editable
 import android.text.TextWatcher
+import android.view.Gravity
+import android.view.View
+import android.view.animation.AlphaAnimation
+import android.view.animation.ScaleAnimation
+import android.view.animation.TranslateAnimation
+import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import android.widget.Toast
 
 class MainActivity : Activity() {
 
-    private val channel = "https://www.youtube.com/@CodeWithGG"
-
-    private val bg = Color.rgb(13, 15, 30)
-    private val card = Color.rgb(29, 32, 55)
+    private val bgColor = Color.rgb(12, 12, 30)
+    private val cardColor = Color.rgb(27, 27, 55)
     private val purple = Color.rgb(139, 92, 246)
     private val white = Color.WHITE
-    private val gray = Color.LTGRAY
+    private val muted = Color.LTGRAY
 
-    private lateinit var courseLayout: LinearLayout
-    private lateinit var searchBox: EditText
+    private lateinit var root: FrameLayout
+    private lateinit var pageContent: FrameLayout
+    private lateinit var drawer: LinearLayout
+    private lateinit var scrim: View
+
+    private var currentPage = "Home"
+
+    data class Playlist(
+        val title: String,
+        val category: String,
+        val description: String,
+        val url: String,
+        val icon: String
+    )
 
     private val playlists = listOf(
-        "Python Programming" to "https://youtube.com/playlist?list=PLSurjEvTb-5o&si=K43gNaOjx02vU9fN",
-        "SQL and Database" to "https://youtube.com/playlist?list=PLetcuWj62VEk&si=x7SvzRTLtEJ92NHF",
-        "DevOps" to "https://youtube.com/playlist?list=PLMCxKiEQHe14&si=Z7n5BAhLync77sED",
-        "SAP ABAP" to "https://youtube.com/playlist?list=PLbIO8Ufyl81A&si=W3IUVYQ5L_IqPmRP",
-        "Logical Pattern Programs" to "https://youtube.com/playlist?list=PLFdRPn51z3CZ0nLC0Ie-ibPJ1Gek2uvyq&si=80GtMwCCVr1OO4KL",
-        "CRUD Operations" to "https://youtube.com/playlist?list=PLFdRPn51z3CZ3BiMNrT_nPbQ011iTa-WJ&si=cYk5LCR5Wp-M8VIK",
-        "Software Tester" to "https://youtube.com/playlist?list=PLFdRPn51z3CawTnTNL33FAv37_qZqmpJ5&si=UcWB0jXpcHJ6BMhf",
-        "Software Developer" to "https://youtube.com/playlist?list=PLFdRPn51z3CYwcJQC6nonMLaSPDi9X6Zb&si=UpU4wy7oVS86b2xV",
-        "Java Tester" to "https://youtube.com/playlist?list=PLFdRPn51z3CawTnTNL33FAv37_qZqmpJ5&si=UcWB0jXpcHJ6BMhf",
-        "Java J2SE Developer" to "https://youtube.com/playlist?list=PLFdRPn51z3CbPYo_LOkGoaMjSoOmeYZP1&si=WmBaMRJNbevwgz78",
-        "Java J2EE Developer" to "https://youtube.com/playlist?list=PLFdRPn51z3CarBaANQ7Wtwa_9jIaVBMeX&si=2p103GghJleUd0i5",
-        "Data Analyst" to "https://youtube.com/playlist?list=PLIly_r6Jg8zk&si=ciiScA9sQAUC7oEx",
-        "Data Science" to "https://youtube.com/playlist?list=PLIly_r6Jg8zk&si=ciiScA9sQAUC7oEx",
-        "Web Development" to "https://youtube.com/playlist?list=PLFdRPn51z3CZsXrwsT2e8pocTOsnm7OGC&si=hnAr6duDNldd_lUX",
-        "HTML" to "https://youtube.com/playlist?list=PLFdRPn51z3CbRqTuLi_YgGP_u_iCJXQl-&si=KtvchdaVyZFK0Ub-",
-        "CSS" to "https://youtube.com/playlist?list=PLFdRPn51z3CbPng0QA2HYXyR69Ugtg5D-&si=tuVbrYN--K6v49fV",
-        "JavaScript" to "https://youtube.com/playlist?list=PLFdRPn51z3CapAgItE8qj49JB9q-pnq0n&si=CuC5eEwoY252ZGTj",
-        "React JS" to "https://youtube.com/playlist?list=PLFdRPn51z3CbruMRbYVQGUClLr3YDxGNG&si=pNnSt1J-FkPK68B2",
-        "Express JS" to "https://youtube.com/playlist?list=PLFdRPn51z3Ca7b6Lwdfp9-gKZIupYSQu5&si=hHe19MEFocP4UbPF",
-        "MongoDB" to "https://youtube.com/playlist?list=PLFdRPn51z3Ca2t1OF1sRwxzmaXtTQV8xS&si=Idja3WBNxuF5Bnuy",
-        "Live Projects" to "https://youtube.com/playlist?list=PLFdRPn51z3CbRiEG8IApFhf2wnU-ta5pm&si=XmZycNBM-REnKmjT"
+
+        Playlist(
+            "Python Programming", "Programming",
+            "Learn Python from basics to advanced.",
+            "https://youtube.com/playlist?list=PLSurjEvTb-5o&si=K43gNaOjx02vU9fN",
+            "🐍"
+        ),
+
+        Playlist(
+            "SQL and Database", "Database",
+            "Learn SQL queries and database concepts.",
+            "https://youtube.com/playlist?list=PLetcuWj62VEk&si=x7SvzRTLtEJ92NHF",
+            "🗄️"
+        ),
+
+        Playlist(
+            "DevOps", "Technology",
+            "Learn Git, Docker, Jenkins and DevOps.",
+            "https://youtube.com/playlist?list=PLMCxKiEQHe14&si=Z7n5BAhLync77sED",
+            "⚙️"
+        ),
+
+        Playlist(
+            "SAP ABAP", "Enterprise",
+            "Learn SAP ABAP programming.",
+            "https://youtube.com/playlist?list=PLbIO8Ufyl81A&si=W3IUVYQ5L_IqPmRP",
+            "💼"
+        ),
+
+        Playlist(
+            "Logical Pattern Programs", "Programming",
+            "Practice logical and pattern programs.",
+            "https://youtube.com/playlist?list=PLFdRPn51z3CZ0nLC0Ie-ibPJ1Gek2uvyq&si=80GtMwCCVr1OO4KL",
+            "🧩"
+        ),
+
+        Playlist(
+            "CRUD Operations", "Programming",
+            "Learn Create, Read, Update and Delete.",
+            "https://youtube.com/playlist?list=PLFdRPn51z3CZ3BiMNrT_nPbQ011iTa-WJ&si=cYk5LCR5Wp-M8VIK",
+            "🔄"
+        ),
+
+        Playlist(
+            "Software Tester", "Career",
+            "Software testing concepts and practicals.",
+            "https://youtube.com/playlist?list=PLFdRPn51z3CawTnTNL33FAv37_qZqmpJ5&si=UcWB0jXpcHJ6BMhf",
+            "🧪"
+        ),
+
+        Playlist(
+            "Software Developer", "Career",
+            "Learn software development skills.",
+            "https://youtube.com/playlist?list=PLFdRPn51z3CYwcJQC6nonMLaSPDi9X6Zb&si=UpU4wy7oVS86b2xV",
+            "💻"
+        ),
+
+        Playlist(
+            "Java Tester", "Programming",
+            "Java testing concepts and practicals.",
+            "https://youtube.com/playlist?list=PLFdRPn51z3CawTnTNL33FAv37_qZqmpJ5&si=UcWB0jXpcHJ6BMhf",
+            "☕"
+        ),
+
+        Playlist(
+            "Java J2SE Developer", "Programming",
+            "Core Java and J2SE development.",
+            "https://youtube.com/playlist?list=PLFdRPn51z3CbPYo_LOkGoaMjSoOmeYZP1&si=WmBaMRJNbevwgz78",
+            "☕"
+        ),
+
+        Playlist(
+            "Java J2EE Developer", "Programming",
+            "Advanced Java and enterprise development.",
+            "https://youtube.com/playlist?list=PLFdRPn51z3CarBaANQ7Wtwa_9jIaVBMeX&si=2p103GghJleUd0i5",
+            "☕"
+        ),
+
+        Playlist(
+            "Data Analyst", "Data",
+            "Learn data analysis and visualization.",
+            "https://youtube.com/playlist?list=PLIly_r6Jg8zk&si=ciiScA9sQAUC7oEx",
+            "📊"
+        ),
+
+        Playlist(
+            "Data Science", "Data",
+            "Explore data science concepts.",
+            "https://youtube.com/playlist?list=PLIly_r6Jg8zk&si=ciiScA9sQAUC7oEx",
+            "🤖"
+        ),
+
+        Playlist(
+            "Web Development", "Web",
+            "Learn modern web development.",
+            "https://youtube.com/playlist?list=PLFdRPn51z3CZsXrwsT2e8pocTOsnm7OGC&si=hnAr6duDNldd_lUX",
+            "🌐"
+        ),
+
+        Playlist(
+            "HTML", "Web",
+            "Build web pages using HTML.",
+            "https://youtube.com/playlist?list=PLFdRPn51z3CbRqTuLi_YgGP_u_iCJXQl-&si=KtvchdaVyZFK0Ub-",
+            "🌐"
+        ),
+
+        Playlist(
+            "CSS", "Web",
+            "Style websites using CSS.",
+            "https://youtube.com/playlist?list=PLFdRPn51z3CbPng0QA2HYXyR69Ugtg5D-&si=tuVbrYN--K6v49fV",
+            "🎨"
+        ),
+
+        Playlist(
+            "JavaScript", "Web",
+            "Learn JavaScript programming.",
+            "https://youtube.com/playlist?list=PLFdRPn51z3CapAgItE8qj49JB9q-pnq0n&si=CuC5eEwoY252ZGTj",
+            "🟨"
+        ),
+
+        Playlist(
+            "React JS", "Web",
+            "Build user interfaces using React.",
+            "https://youtube.com/playlist?list=PLFdRPn51z3CbruMRbYVQGUClLr3YDxGNG&si=pNnSt1J-FkPK68B2",
+            "⚛️"
+        ),
+
+        Playlist(
+            "Express JS", "Web",
+            "Learn backend development using Express.",
+            "https://youtube.com/playlist?list=PLFdRPn51z3Ca7b6Lwdfp9-gKZIupYSQu5&si=hHe19MEFocP4UbPF",
+            "🚀"
+        ),
+
+        Playlist(
+            "MongoDB", "Database",
+            "Learn NoSQL database concepts.",
+            "https://youtube.com/playlist?list=PLFdRPn51z3Ca2t1OF1sRwxzmaXtTQV8xS&si=Idja3WBNxuF5Bnuy",
+            "🍃"
+        ),
+
+        Playlist(
+            "Live Projects", "Projects",
+            "Explore practical real-time projects.",
+            "https://youtube.com/playlist?list=PLFdRPn51z3CbRiEG8IApFhf2wnU-ta5pm&si=XmZycNBM-REnKmjT",
+            "🚀"
+        )
     )
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        window.statusBarColor = bg
-        window.navigationBarColor = bg
+        createApplicationLayout()
+        showPage("Home")
+    }
 
-        val scroll = ScrollView(this)
-        scroll.setBackgroundColor(bg)
+    private fun dp(value: Int): Int {
+        return (value * resources.displayMetrics.density).toInt()
+    }
 
-        val main = LinearLayout(this).apply {
+    private fun rounded(
+        color: Int,
+        radius: Int,
+        strokeColor: Int = Color.TRANSPARENT
+    ): GradientDrawable {
+        return GradientDrawable().apply {
+            setColor(color)
+            cornerRadius = dp(radius).toFloat()
+
+            if (strokeColor != Color.TRANSPARENT) {
+                setStroke(dp(1), strokeColor)
+            }
+        }
+    }
+
+    private fun makeText(
+        value: String,
+        size: Float,
+        color: Int = white,
+        bold: Boolean = false
+    ): TextView {
+        return TextView(this).apply {
+            text = value
+            textSize = size
+            setTextColor(color)
+            if (bold) setTypeface(null, Typeface.BOLD)
+        }
+    }
+
+    private fun makeButton(
+        value: String,
+        color: Int = purple
+    ): TextView {
+        return TextView(this).apply {
+            text = value
+            textSize = 13f
+            setTextColor(white)
+            gravity = Gravity.CENTER
+            setPadding(dp(12), dp(12), dp(12), dp(12))
+            background = rounded(color, 12)
+            isClickable = true
+            isFocusable = true
+        }
+    }
+
+    private fun animateView(view: View) {
+        val animation = AlphaAnimation(0f, 1f).apply {
+            duration = 450
+        }
+        view.startAnimation(animation)
+    }
+
+    private fun createApplicationLayout() {
+
+        root = FrameLayout(this)
+
+        val shell = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(18), dp(24), dp(18), dp(30))
+            setBackgroundColor(bgColor)
         }
 
-        scroll.addView(main)
-        setContentView(scroll)
+        // TOP TOOLBAR
 
-        // Original CodeWithGG Logo
+        val toolbar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(12), dp(10), dp(16), dp(10))
+            setBackgroundColor(Color.rgb(20, 20, 43))
+        }
+
+        val menuButton = makeText("☰", 27f, white, true).apply {
+            gravity = Gravity.CENTER
+            setPadding(dp(8), dp(5), dp(16), dp(5))
+            setOnClickListener {
+                openDrawer()
+            }
+        }
+
+        val toolbarTitle = makeText("CODEWITHGG", 19f, white, true)
+
+        val toolbarSubtitle = makeText(
+            "Learn. Build. Grow.",
+            10f,
+            muted
+        )
+
+        val titleContainer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(toolbarTitle)
+            addView(toolbarSubtitle)
+        }
+
+        toolbar.addView(menuButton)
+        toolbar.addView(titleContainer)
+
+        // PAGE CONTENT
+
+        pageContent = FrameLayout(this)
+
+        // BOTTOM NAVIGATION
+
+        val bottomNav = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(dp(4), dp(8), dp(4), dp(8))
+            setBackgroundColor(Color.rgb(20, 20, 43))
+        }
+
+        val navItems = listOf(
+            "Home" to "⌂",
+            "Courses" to "▤",
+            "Projects" to "🚀",
+            "About" to "ⓘ"
+        )
+
+        navItems.forEach { item ->
+
+            val navItem = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                setPadding(dp(4), dp(5), dp(4), dp(5))
+                isClickable = true
+                isFocusable = true
+            }
+
+            val navIcon = makeText(
+                item.second,
+                21f,
+                if (item.first == currentPage) purple else muted
+            )
+
+            val navLabel = makeText(
+                item.first,
+                11f,
+                if (item.first == currentPage) purple else muted,
+                true
+            )
+
+            navItem.addView(navIcon)
+            navItem.addView(navLabel)
+
+            navItem.layoutParams = LinearLayout.LayoutParams(
+                0,
+                dp(52),
+                1f
+            )
+
+            navItem.setOnClickListener {
+                showPage(item.first)
+            }
+
+            bottomNav.addView(navItem)
+        }
+
+        shell.addView(
+            toolbar,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                dp(62)
+            )
+        )
+
+        shell.addView(
+            pageContent,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                0,
+                1f
+            )
+        )
+
+        shell.addView(
+            bottomNav,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                dp(66)
+            )
+        )
+
+        root.addView(
+            shell,
+            FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            )
+        )
+
+        // DRAWER BACKGROUND / SCRIM
+
+        scrim = View(this).apply {
+            setBackgroundColor(Color.parseColor("#99000000"))
+            visibility = View.GONE
+            setOnClickListener {
+                closeDrawer()
+            }
+        }
+
+        root.addView(
+            scrim,
+            FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            )
+        )
+
+        // SIDE DRAWER
+
+        drawer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(28), dp(18), dp(20))
+            background = rounded(Color.rgb(25, 23, 53), 0)
+            visibility = View.GONE
+            elevation = dp(12).toFloat()
+        }
+
+        root.addView(
+            drawer,
+            FrameLayout.LayoutParams(
+                dp(290),
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                Gravity.START
+            )
+        )
+
+        createDrawerItems()
+
+        setContentView(root)
+    }
+
+    private fun createDrawerItems() {
+
+        drawer.removeAllViews()
+
+        val brand = makeText("CODEWITHGG", 23f, white, true)
+        drawer.addView(brand)
+
+        val tagline = makeText(
+            "Learn. Build. Grow.",
+            13f,
+            muted
+        )
+
+        tagline.setPadding(0, dp(5), 0, dp(20))
+        drawer.addView(tagline)
+
+        val divider = View(this).apply {
+            setBackgroundColor(Color.DKGRAY)
+        }
+
+        drawer.addView(
+            divider,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                dp(1)
+            )
+        )
+
+        val items = listOf(
+            "⌂" to "Home",
+            "▤" to "All Courses",
+            "💻" to "Programming Languages",
+            "🚀" to "Live Projects",
+            "▶" to "YouTube Channel",
+            "ⓘ" to "About CodeWithGG",
+            "↗" to "Share App"
+        )
+
+        items.forEach { item ->
+
+            val menuItem = makeText(
+                "${item.first}     ${item.second}",
+                15f,
+                white,
+                true
+            )
+
+            menuItem.setPadding(
+                dp(10),
+                dp(16),
+                dp(8),
+                dp(16)
+            )
+
+            menuItem.background = rounded(
+                Color.TRANSPARENT,
+                10
+            )
+
+            menuItem.isClickable = true
+
+            menuItem.setOnClickListener {
+
+                closeDrawer()
+
+                when (item.second) {
+                    "Home" -> showPage("Home")
+                    "All Courses" -> showPage("Courses")
+                    "Programming Languages" ->
+                        showPage("Programming Languages")
+                    "Live Projects" -> showPage("Projects")
+                    "YouTube Channel" -> showPage("YouTube")
+                    "About CodeWithGG" -> showPage("About")
+                    "Share App" -> shareApp()
+                }
+            }
+
+            drawer.addView(menuItem)
+        }
+
+        val spacer = View(this)
+
+        drawer.addView(
+            spacer,
+            LinearLayout.LayoutParams(1, 0, 1f)
+        )
+
+        drawer.addView(
+            makeText("Made with ❤️ by CodeWithGG", 12f, muted)
+        )
+    }
+
+    private fun openDrawer() {
+        scrim.visibility = View.VISIBLE
+        drawer.visibility = View.VISIBLE
+
+        val animation = TranslateAnimation(
+            -dp(290).toFloat(),
+            0f,
+            0f,
+            0f
+        ).apply {
+            duration = 250
+        }
+
+        drawer.startAnimation(animation)
+    }
+
+    private fun closeDrawer() {
+        drawer.visibility = View.GONE
+        scrim.visibility = View.GONE
+    }
+
+    // PAGE NAVIGATION
+
+    private fun showPage(page: String) {
+
+        currentPage = page
+        pageContent.removeAllViews()
+
+        val content = when (page) {
+
+            "Home" -> buildHomePage()
+
+            "Courses" -> buildCoursesPage(false)
+
+            "Programming Languages" -> buildCoursesPage(true)
+
+            "Projects" -> buildProjectsPage()
+
+            "YouTube" -> buildYouTubePage()
+
+            else -> buildAboutPage()
+        }
+
+        pageContent.addView(
+            content,
+            FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            )
+        )
+
+        animateView(content)
+    }
+
+    private fun createScrollPage(): Pair<ScrollView, LinearLayout> {
+
+        val scroll = ScrollView(this).apply {
+            isFillViewport = true
+            setBackgroundColor(bgColor)
+        }
+
+        val layout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(16), dp(16), dp(24))
+        }
+
+        scroll.addView(layout)
+
+        return Pair(scroll, layout)
+    }
+
+    // HOME PAGE
+
+    private fun buildHomePage(): View {
+
+        val (scroll, layout) = createScrollPage()
+
         val logo = ImageView(this).apply {
             setImageResource(R.drawable.codewithgg_logo)
             adjustViewBounds = true
@@ -76,185 +613,280 @@ class MainActivity : Activity() {
             contentDescription = "CodeWithGG Logo"
         }
 
-        main.addView(
+        layout.addView(
             logo,
             LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
-                dp(220)
+                dp(170)
             )
         )
 
-        // Logo animation
-        logo.alpha = 0f
-        logo.scaleX = 0.8f
-        logo.scaleY = 0.8f
-
-        logo.animate()
-            .alpha(1f)
-            .scaleX(1f)
-            .scaleY(1f)
-            .setDuration(900)
-            .setInterpolator(DecelerateInterpolator())
-            .start()
-
-        main.addView(label("CODEWITHGG", 29, purple, true))
-        main.addView(label("Learn. Build. Grow.", 23, white, true))
-        main.addView(label("Your Programming Learning Hub", 15, gray))
-
-        addSection(
-            main,
-            "Welcome to CodeWithGG",
-            "Learn programming, software development and real-world technologies with practical tutorials."
+        logo.startAnimation(
+            ScaleAnimation(
+                0.85f, 1f,
+                0.85f, 1f,
+                ScaleAnimation.RELATIVE_TO_SELF, 0.5f,
+                ScaleAnimation.RELATIVE_TO_SELF, 0.5f
+            ).apply {
+                duration = 800
+            }
         )
 
-        addButton(main, "▶ Visit YouTube Channel", purple) {
-            openLink(channel)
+        val heading = makeText(
+            "CODEWITHGG",
+            29f,
+            white,
+            true
+        )
+
+        heading.gravity = Gravity.CENTER
+        heading.setPadding(0, dp(12), 0, dp(5))
+        layout.addView(heading)
+
+        val subtitle = makeText(
+            "Learn. Build. Grow.",
+            16f,
+            purple,
+            true
+        )
+
+        subtitle.gravity = Gravity.CENTER
+        layout.addView(subtitle)
+
+        val welcome = makeText(
+            "Welcome to CodeWithGG!\n\n" +
+                "Learn programming, explore technology, " +
+                "build real-world projects and grow your IT career.",
+            15f,
+            white
+        )
+
+        welcome.setPadding(dp(18), dp(20), dp(18), dp(20))
+        welcome.background = rounded(cardColor, 18)
+
+        val welcomeParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        )
+
+        welcomeParams.setMargins(0, dp(22), 0, dp(18))
+        layout.addView(welcome, welcomeParams)
+
+        val channelButton = makeButton("▶  Visit YouTube Channel")
+
+        channelButton.setOnClickListener {
+            openLink("https://www.youtube.com/@CodeWithGG")
         }
 
-        addButton(main, "Subscribe to CodeWithGG", Color.rgb(210, 45, 65)) {
-            openLink(channel)
+        layout.addView(
+            channelButton,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                dp(50)
+            )
+        )
+
+        val courseButton = makeButton(
+            "📚  Explore All 21 Playlists",
+            Color.rgb(70, 60, 150)
+        )
+
+        courseButton.setOnClickListener {
+            showPage("Courses")
         }
 
-        main.addView(label("🚀 Explore Learning Courses", 23, white, true))
-        main.addView(label("21 Programming and Technology Playlists", 14, gray))
+        val courseParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            dp(50)
+        )
 
-        // Search bar
-        searchBox = EditText(this).apply {
-            hint = "🔍 Search Python, Java, SQL..."
-            setHintTextColor(Color.LTGRAY)
+        courseParams.setMargins(0, dp(12), 0, dp(12))
+        layout.addView(courseButton, courseParams)
+
+        layout.addView(
+            makeText("Popular Learning Categories", 19f, white, true)
+        )
+
+        val categories = listOf(
+            "🐍 Python Programming",
+            "🗄️ SQL and Database",
+            "⚙️ DevOps",
+            "☕ Java Development",
+            "📊 Data Science",
+            "🌐 Web Development",
+            "🚀 Live Projects"
+        )
+
+        categories.forEach { category ->
+            val item = makeText(category, 15f, white, true)
+            item.setPadding(dp(14), dp(14), dp(14), dp(14))
+            item.background = rounded(cardColor, 12)
+
+            val params = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+
+            params.setMargins(0, dp(5), 0, dp(5))
+            layout.addView(item, params)
+        }
+
+        return scroll
+    }
+
+    // COURSES PAGE
+
+    private fun buildCoursesPage(programmingOnly: Boolean): View {
+
+        val (scroll, layout) = createScrollPage()
+
+        val title = makeText(
+            if (programmingOnly) "Programming Languages"
+            else "All Learning Playlists",
+            23f,
+            white,
+            true
+        )
+
+        layout.addView(title)
+
+        val subtitle = makeText(
+            "Choose a playlist and start learning.",
+            13f,
+            muted
+        )
+
+        subtitle.setPadding(0, dp(6), 0, dp(16))
+        layout.addView(subtitle)
+
+        val search = EditText(this).apply {
+            hint = "Search courses..."
+            setHintTextColor(Color.GRAY)
             setTextColor(white)
             textSize = 15f
             setSingleLine(true)
-            setPadding(dp(16), dp(12), dp(16), dp(12))
-            background = rounded(card, 16)
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            background = rounded(cardColor, 12)
         }
 
-        main.addView(searchBox, margin(15))
+        layout.addView(
+            search,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                dp(50)
+            )
+        )
 
-        // Course cards
-        courseLayout = LinearLayout(this).apply {
+        val results = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
         }
 
-        main.addView(courseLayout)
-        displayCourses("")
+        val resultParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        )
 
-        // Search functionality
-        searchBox.addTextChangedListener(object : TextWatcher {
+        resultParams.setMargins(0, dp(12), 0, 0)
+        layout.addView(results, resultParams)
+
+        fun updateResults(query: String) {
+
+            results.removeAllViews()
+
+            val filtered = playlists.filter { playlist ->
+
+                val matchesSearch =
+                    playlist.title.contains(query, true) ||
+                    playlist.category.contains(query, true)
+
+                val matchesCategory =
+                    !programmingOnly ||
+                    playlist.category == "Programming" ||
+                    playlist.category == "Web" ||
+                    playlist.category == "Database"
+
+                matchesSearch && matchesCategory
+            }
+
+            if (filtered.isEmpty()) {
+                results.addView(
+                    makeText("No courses found.", 15f, muted)
+                )
+            } else {
+                filtered.forEach { playlist ->
+                    addPlaylistCard(results, playlist)
+                }
+            }
+        }
+
+        search.addTextChangedListener(object : TextWatcher {
 
             override fun beforeTextChanged(
-                s: CharSequence?, start: Int, count: Int, after: Int
+                s: CharSequence?,
+                start: Int,
+                count: Int,
+                after: Int
             ) {}
 
             override fun onTextChanged(
-                s: CharSequence?, start: Int, before: Int, count: Int
+                s: CharSequence?,
+                start: Int,
+                before: Int,
+                count: Int
             ) {
-                displayCourses(s.toString())
+                updateResults(s?.toString() ?: "")
             }
 
             override fun afterTextChanged(s: Editable?) {}
         })
 
-        addSection(
-            main,
-            "Live Projects",
-            "Explore practical projects and hands-on development tutorials."
-        )
+        updateResults("")
 
-        addButton(main, "▶ Watch Live Projects in App", Color.rgb(0, 150, 130)) {
-            openPlaylistInApp("Live Projects", playlists.last().second)
-        }
-
-        addButton(main, "▶ Open Live Projects in YouTube", Color.rgb(210, 45, 65)) {
-            openLink(playlists.last().second)
-        }
-
-        addSection(
-            main,
-            "Share CodeWithGG",
-            "Share our programming learning platform with your friends and students."
-        )
-
-        addButton(main, "Share Channel", purple) {
-            shareChannel()
-        }
-
-        main.addView(
-            label("Made with ❤️ by CodeWithGG", 14, gray).apply {
-                gravity = Gravity.CENTER
-                setPadding(0, dp(25), 0, dp(10))
-            }
-        )
-
-        main.addView(
-            label("CodeWithGG © 2026", 12, gray).apply {
-                gravity = Gravity.CENTER
-            }
-        )
+        return scroll
     }
 
-    // Display and filter courses
-    private fun displayCourses(query: String) {
+    // PLAYLIST CARD
 
-        courseLayout.removeAllViews()
-
-        val filtered = playlists.filter {
-            it.first.contains(query, ignoreCase = true)
-        }
-
-        if (filtered.isEmpty()) {
-            courseLayout.addView(label("No courses found.", 16, gray))
-        }
-
-        filtered.forEachIndexed { index, playlist ->
-            addCourseCard(playlist.first, playlist.second, index)
-        }
-    }
-
-    // Playlist card with two playback options
-    private fun addCourseCard(
-        title: String,
-        url: String,
-        index: Int
+    private fun addPlaylistCard(
+        parent: LinearLayout,
+        playlist: Playlist
     ) {
 
-        val container = LinearLayout(this).apply {
+        val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(13), dp(13), dp(13), dp(13))
-            background = rounded(card, 18)
-            elevation = dp(4).toFloat()
+            setPadding(dp(15), dp(15), dp(15), dp(15))
+            background = rounded(cardColor, 17, Color.rgb(65, 55, 110))
         }
 
-        val topRow = LinearLayout(this).apply {
+        val headingRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
 
-        val badge = TextView(this).apply {
-            text = technologyBadge(title)
-            textSize = 13f
-            typeface = Typeface.DEFAULT_BOLD
-            gravity = Gravity.CENTER
-            setTextColor(white)
-            background = rounded(technologyColor(title), 14)
-        }
+        val icon = makeText(playlist.icon, 30f)
 
-        topRow.addView(
-            badge,
-            LinearLayout.LayoutParams(dp(58), dp(48))
+        headingRow.addView(
+            icon,
+            LinearLayout.LayoutParams(
+                dp(48),
+                dp(48)
+            )
         )
 
-        val name = TextView(this).apply {
-            text = title
-            textSize = 15f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(white)
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(14), 0, dp(5), 0)
+        val titleBox = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
         }
 
-        topRow.addView(
-            name,
+        titleBox.addView(
+            makeText(playlist.title, 17f, white, true)
+        )
+
+        titleBox.addView(
+            makeText(playlist.category, 11f, purple, true)
+        )
+
+        headingRow.addView(
+            titleBox,
             LinearLayout.LayoutParams(
                 0,
                 LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -262,262 +894,278 @@ class MainActivity : Activity() {
             )
         )
 
-        val arrow = TextView(this).apply {
-            text = "›"
-            textSize = 30f
-            setTextColor(purple)
-            gravity = Gravity.CENTER
-        }
+        card.addView(headingRow)
 
-        topRow.addView(arrow)
-        container.addView(topRow)
+        val description = makeText(
+            playlist.description,
+            13f,
+            muted
+        )
 
-        // Playback buttons
-        val buttons = LinearLayout(this).apply {
+        description.setPadding(0, dp(12), 0, dp(14))
+        card.addView(description)
+
+        val buttonRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER
         }
 
-        val appButton = Button(this).apply {
-            text = "▶ Watch in App"
-            textSize = 11f
-            isAllCaps = false
-            setTextColor(white)
-            background = rounded(Color.rgb(20, 135, 80), 12)
+        val watchButton = makeButton("▶ Watch in App")
 
-            setOnClickListener {
-                openPlaylistInApp(title, url)
-            }
+        watchButton.setOnClickListener {
+            openPlaylistInApp(playlist.title, playlist.url)
         }
 
-        val youtubeButton = Button(this).apply {
-            text = "▶ YouTube"
-            textSize = 11f
-            isAllCaps = false
-            setTextColor(white)
-            background = rounded(Color.rgb(205, 35, 45), 12)
-
-            setOnClickListener {
-                openLink(url)
-            }
-        }
-
-        buttons.addView(
-            appButton,
-            LinearLayout.LayoutParams(0, dp(48), 1f).apply {
-                marginEnd = dp(5)
-            }
+        val youtubeButton = makeButton(
+            "YouTube ↗",
+            Color.rgb(190, 35, 55)
         )
 
-        buttons.addView(
-            youtubeButton,
-            LinearLayout.LayoutParams(0, dp(48), 1f).apply {
-                marginStart = dp(5)
-            }
+        youtubeButton.setOnClickListener {
+            openLink(playlist.url)
+        }
+
+        val buttonParams = LinearLayout.LayoutParams(
+            0,
+            dp(44),
+            1f
         )
 
-        container.addView(buttons)
+        buttonParams.setMargins(0, 0, dp(7), 0)
 
-        // Entrance animation
-        container.alpha = 0f
-        container.translationY = dp(20).toFloat()
+        buttonRow.addView(watchButton, buttonParams)
 
-        courseLayout.addView(container, margin(12))
+        val youtubeParams = LinearLayout.LayoutParams(
+            0,
+            dp(44),
+            1f
+        )
 
-        container.animate()
-            .alpha(1f)
-            .translationY(0f)
-            .setDuration(400)
-            .setStartDelay((index * 35L).coerceAtMost(500L))
-            .setInterpolator(DecelerateInterpolator())
-            .start()
+        buttonRow.addView(youtubeButton, youtubeParams)
+
+        card.addView(buttonRow)
+
+        val cardParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        )
+
+        cardParams.setMargins(0, 0, 0, dp(14))
+
+        parent.addView(card, cardParams)
+
+        card.startAnimation(
+            AlphaAnimation(0f, 1f).apply {
+                duration = 350
+            }
+        )
     }
 
-    // Open playlist inside CodeWithGG
-    private fun openPlaylistInApp(title: String, url: String) {
+    // PROJECTS PAGE
 
-        val intent = Intent(this, VideoPlayerActivity::class.java).apply {
-            putExtra("playlist_title", title)
-            putExtra("playlist_url", url)
+    private fun buildProjectsPage(): View {
+
+        val (scroll, layout) = createScrollPage()
+
+        layout.addView(
+            makeText("Live Projects", 24f, white, true)
+        )
+
+        val description = makeText(
+            "Explore practical and real-world programming projects.",
+            14f,
+            muted
+        )
+
+        description.setPadding(0, dp(8), 0, dp(20))
+        layout.addView(description)
+
+        val projectPlaylist = playlists.first {
+            it.title == "Live Projects"
         }
 
+        addPlaylistCard(layout, projectPlaylist)
+
+        return scroll
+    }
+
+    // YOUTUBE PAGE
+
+    private fun buildYouTubePage(): View {
+
+        val (scroll, layout) = createScrollPage()
+
+        layout.addView(
+            makeText("CodeWithGG on YouTube", 23f, white, true)
+        )
+
+        val description = makeText(
+            "Watch tutorials, programming lessons, practicals " +
+                "and real-world projects on our YouTube channel.",
+            15f,
+            muted
+        )
+
+        description.setPadding(0, dp(15), 0, dp(20))
+        layout.addView(description)
+
+        val button = makeButton("▶  Open YouTube Channel")
+
+        button.setOnClickListener {
+            openLink("https://www.youtube.com/@CodeWithGG")
+        }
+
+        layout.addView(
+            button,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                dp(52)
+            )
+        )
+
+        return scroll
+    }
+
+    // ABOUT PAGE
+
+    private fun buildAboutPage(): View {
+
+        val (scroll, layout) = createScrollPage()
+
+        val logo = ImageView(this).apply {
+            setImageResource(R.drawable.codewithgg_logo)
+            adjustViewBounds = true
+            scaleType = ImageView.ScaleType.FIT_CENTER
+        }
+
+        layout.addView(
+            logo,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                dp(150)
+            )
+        )
+
+        layout.addView(
+            makeText("About CodeWithGG", 24f, white, true)
+        )
+
+        val details = makeText(
+            "\nLearn. Build. Grow.\n\n" +
+                "CodeWithGG provides programming tutorials, " +
+                "technology learning resources, practical training " +
+                "and real-world project guidance.\n\n" +
+                "Explore our playlists and improve your technical skills.\n\n" +
+                "YouTube: www.youtube.com/@CodeWithGG",
+            15f,
+            muted
+        )
+
+        details.setPadding(0, dp(12), 0, dp(20))
+        layout.addView(details)
+
+        val button = makeButton("▶ Visit YouTube")
+
+        button.setOnClickListener {
+            openLink("https://www.youtube.com/@CodeWithGG")
+        }
+
+        layout.addView(
+            button,
+            LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                dp(50)
+            )
+        )
+
+        return scroll
+    }
+
+    // OPEN PLAYLIST INSIDE THE APP
+
+    private fun openPlaylistInApp(
+        title: String,
+        url: String
+    ) {
+
         try {
+            val intent = Intent(
+                this,
+                VideoPlayerActivity::class.java
+            )
+
+            intent.putExtra("playlist_title", title)
+            intent.putExtra("playlist_url", url)
+
             startActivity(intent)
-        } catch (e: Exception) {
+
+        } catch (e: ActivityNotFoundException) {
+
             Toast.makeText(
                 this,
-                "Unable to open video player",
+                "Video player is not available.",
                 Toast.LENGTH_LONG
             ).show()
         }
     }
 
-    // Technology badge labels
-    private fun technologyBadge(title: String): String {
+    // OPEN EXTERNAL YOUTUBE
 
-        val value = title.uppercase()
-
-        return when {
-            "PYTHON" in value -> "PY"
-            "SQL" in value -> "SQL"
-            "DATABASE" in value -> "DB"
-            "DEVOPS" in value -> "OPS"
-            "SAP" in value -> "SAP"
-            "JAVA" in value -> "JAVA"
-            "HTML" in value -> "HTML"
-            "CSS" in value -> "CSS"
-            "JAVASCRIPT" in value -> "JS"
-            "REACT" in value -> "⚛"
-            "EXPRESS" in value -> "EX"
-            "MONGO" in value -> "DB"
-            "ANALYST" in value -> "DA"
-            "SCIENCE" in value -> "DS"
-            "PROJECT" in value -> "LIVE"
-            "CRUD" in value -> "CRUD"
-            "LOGICAL" in value -> "LOGIC"
-            "TESTER" in value -> "QA"
-            "DEVELOPER" in value -> "DEV"
-            else -> "GG"
-        }
-    }
-
-    // Technology colors
-    private fun technologyColor(title: String): Int {
-
-        val value = title.uppercase()
-
-        return when {
-            "PYTHON" in value -> Color.rgb(55, 118, 171)
-            "SQL" in value || "DATABASE" in value -> Color.rgb(0, 120, 180)
-            "JAVA" in value -> Color.rgb(230, 100, 40)
-            "HTML" in value -> Color.rgb(227, 79, 38)
-            "CSS" in value -> Color.rgb(38, 77, 228)
-            "JAVASCRIPT" in value -> Color.rgb(190, 160, 30)
-            "REACT" in value -> Color.rgb(35, 160, 200)
-            "MONGO" in value -> Color.rgb(0, 140, 80)
-            "DEVOPS" in value -> Color.rgb(110, 80, 200)
-            "SAP" in value -> Color.rgb(40, 120, 190)
-            "ANALYST" in value || "SCIENCE" in value ->
-                Color.rgb(20, 145, 130)
-            else -> purple
-        }
-    }
-
-    private fun addSection(
-        parent: LinearLayout,
-        title: String,
-        description: String
-    ) {
-
-        val box = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(16), dp(16), dp(16))
-            background = rounded(card, 18)
-            elevation = dp(3).toFloat()
-        }
-
-        box.addView(label(title, 19, white, true))
-        box.addView(label(description, 14, gray))
-
-        parent.addView(box, margin(18))
-    }
-
-    private fun addButton(
-        parent: LinearLayout,
-        title: String,
-        color: Int,
-        action: () -> Unit
-    ) {
-
-        val button = Button(this).apply {
-            text = title
-            textSize = 14f
-            isAllCaps = false
-            setTextColor(white)
-            background = rounded(color, 15)
-            elevation = dp(3).toFloat()
-
-            setOnClickListener {
-                action()
-            }
-        }
-
-        parent.addView(button, margin(10))
-    }
-
-    private fun label(
-        value: String,
-        size: Int,
-        color: Int,
-        bold: Boolean = false
-    ): TextView {
-
-        return TextView(this).apply {
-            text = value
-            textSize = size.toFloat()
-            setTextColor(color)
-
-            if (bold) {
-                typeface = Typeface.DEFAULT_BOLD
-            }
-
-            setPadding(0, dp(9), 0, dp(9))
-        }
-    }
-
-    // Open YouTube playlist externally
     private fun openLink(url: String) {
 
         try {
-            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
-            startActivity(intent)
+            startActivity(
+                Intent(
+                    Intent.ACTION_VIEW,
+                    Uri.parse(url)
+                )
+            )
 
         } catch (e: Exception) {
+
             Toast.makeText(
                 this,
-                "Unable to open YouTube link",
-                Toast.LENGTH_SHORT
+                "Unable to open this link.",
+                Toast.LENGTH_LONG
             ).show()
         }
     }
 
-    private fun shareChannel() {
+    // SHARE APP
 
-        val intent = Intent(Intent.ACTION_SEND).apply {
+    private fun shareApp() {
+
+        val shareIntent = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
             putExtra(
                 Intent.EXTRA_TEXT,
-                "Learn programming with CodeWithGG!\n$channel"
+                "Check out CodeWithGG!\n" +
+                    "Learn Programming and Technology.\n" +
+                    "YouTube: https://www.youtube.com/@CodeWithGG"
             )
         }
 
         startActivity(
-            Intent.createChooser(intent, "Share CodeWithGG")
+            Intent.createChooser(
+                shareIntent,
+                "Share CodeWithGG"
+            )
         )
     }
 
-    private fun rounded(
-        color: Int,
-        radius: Int
-    ): GradientDrawable {
+    override fun onBackPressed() {
 
-        return GradientDrawable().apply {
-            setColor(color)
-            cornerRadius = dp(radius).toFloat()
+        if (::drawer.isInitialized &&
+            drawer.visibility == View.VISIBLE
+        ) {
+            closeDrawer()
+            return
         }
-    }
 
-    private fun margin(bottom: Int): LinearLayout.LayoutParams {
-
-        return LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            LinearLayout.LayoutParams.WRAP_CONTENT
-        ).apply {
-            bottomMargin = dp(bottom)
+        if (currentPage != "Home") {
+            showPage("Home")
+            return
         }
-    }
 
-    private fun dp(value: Int): Int {
-        return (value * resources.displayMetrics.density).toInt()
+        super.onBackPressed()
     }
 }
