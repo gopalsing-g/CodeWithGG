@@ -32,6 +32,30 @@ jobs:
         with:
           gradle-version: '8.9'
 
+
+      - name: Clean and Validate Android Manifest
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import xml.etree.ElementTree as ET
+
+          path = Path("app/src/main/AndroidManifest.xml")
+
+          content = path.read_text(encoding="utf-8-sig")
+
+          # Remove unwanted whitespace before XML declaration
+          content = content.lstrip()
+
+          # Save clean UTF-8 XML
+          path.write_text(content, encoding="utf-8", newline="\n")
+
+          # Validate XML
+          ET.parse(path)
+
+          print("Manifest XML validation SUCCESS")
+          print("Manifest file:", path)
+          PY
+
       
       - name: Validate Android Manifest
         run: |
