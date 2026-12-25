@@ -149,16 +149,17 @@ class MainActivity : Activity() {
         )
 
         // Search bar
-        searchBox = EditText(this).apply {
+
+         searchBox = EditText(this).apply {
             hint = "🔍 Search Python, Java, SQL..."
             setHintTextColor(Color.LTGRAY)
             setTextColor(white)
             textSize = 15f
-            singleLine = true
+            setSingleLine(true)
             setPadding(dp(16), dp(12), dp(16), dp(12))
             background = rounded(card, 16)
         }
-
+        
         main.addView(searchBox, margin(15))
 
         // Course cards container
