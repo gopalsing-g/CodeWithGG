@@ -13,11 +13,10 @@
 
         <activity
             android:name=".VideoPlayerActivity"
-            android:exported="false"
-            android:configChanges="orientation|screenSize|keyboardHidden" />
+            android:exported="false" />
 
         <activity
-            android:name="com.codewithgg.app.MainActivity"
+            android:name=".MainActivity"
             android:exported="true">
 
             <intent-filter>
