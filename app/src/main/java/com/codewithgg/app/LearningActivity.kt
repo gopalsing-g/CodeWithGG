@@ -13,6 +13,7 @@ import android.text.Spanned
 import android.text.style.ForegroundColorSpan
 import android.view.Gravity
 import android.view.View
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -38,6 +39,7 @@ class LearningActivity : Activity() {
     private lateinit var content: LinearLayout
     private lateinit var progressText: TextView
     private lateinit var progressBar: View
+    private lateinit var progressTrack: FrameLayout
     private lateinit var bookmarkButton: TextView
     private lateinit var quizContainer: LinearLayout
 
@@ -88,9 +90,8 @@ class LearningActivity : Activity() {
         createScreen()
     }
 
-    private fun dp(value: Int): Int {
-        return (value * resources.displayMetrics.density).toInt()
-    }
+    private fun dp(value: Int): Int =
+        (value * resources.displayMetrics.density).toInt()
 
     private fun rounded(
         color: Int,
@@ -106,7 +107,11 @@ class LearningActivity : Activity() {
         }
     }
 
-    private fun gradient(first: Int, second: Int, radius: Int): GradientDrawable {
+    private fun gradient(
+        first: Int,
+        second: Int,
+        radius: Int
+    ): GradientDrawable {
         return GradientDrawable(
             GradientDrawable.Orientation.TL_BR,
             intArrayOf(first, second)
@@ -208,7 +213,6 @@ class LearningActivity : Activity() {
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
 
         setContentView(root)
-
         buildLesson()
     }
 
@@ -228,7 +232,6 @@ class LearningActivity : Activity() {
         addGap(hero, 7)
         hero.addView(text(topic, 17f, Color.rgb(225, 225, 255), true))
         addGap(hero, 12)
-
         hero.addView(
             text(
                 "LESSON ${lessonIndex + 1} OF $lessonCount",
@@ -243,14 +246,12 @@ class LearningActivity : Activity() {
         addGap(content, 17)
         addHeading("📊 Your Learning Progress")
 
-        updateProgress()
-
         progressText = text("0% completed", 13f, green, true)
         content.addView(progressText)
 
         addGap(content, 8)
 
-        val track = LinearLayout(this).apply {
+        progressTrack = FrameLayout(this).apply {
             background = rounded(Color.rgb(42, 47, 75), 10)
         }
 
@@ -258,19 +259,17 @@ class LearningActivity : Activity() {
             background = gradient(green, blue, 10)
         }
 
-        track.addView(
+        progressTrack.addView(
             progressBar,
-            LinearLayout.LayoutParams(
-                0,
-                dp(9),
-                1f
-            )
+            FrameLayout.LayoutParams(0, dp(9), Gravity.START)
         )
 
         content.addView(
-            track,
+            progressTrack,
             LinearLayout.LayoutParams(-1, dp(9))
         )
+
+        updateProgress()
 
         addGap(content, 17)
 
@@ -282,9 +281,7 @@ class LearningActivity : Activity() {
         bookmarkButton.text =
             if (isBookmarked()) "★  Saved" else "☆  Bookmark"
 
-        bookmarkButton.setOnClickListener {
-            toggleBookmark()
-        }
+        bookmarkButton.setOnClickListener { toggleBookmark() }
 
         actionRow.addView(
             bookmarkButton,
@@ -359,9 +356,11 @@ class LearningActivity : Activity() {
 
         addGap(content, 23)
         addHeading("🧠 Test Your Knowledge")
+
         content.addView(
             text("10 questions • 4 options each • 70% to pass", 12f, muted)
         )
+
         addGap(content, 12)
 
         quizContainer = LinearLayout(this).apply {
@@ -371,7 +370,6 @@ class LearningActivity : Activity() {
         }
 
         content.addView(quizContainer)
-
         renderQuestion()
 
         addGap(content, 20)
@@ -425,16 +423,13 @@ class LearningActivity : Activity() {
             0
         }
 
-        if (::progressText.isInitialized) {
-            progressText.text = "$percent% completed"
-        }
+        progressText.text = "$percent% completed"
 
-        if (::progressBar.isInitialized) {
-            val params = progressBar.layoutParams
-            if (params != null) {
-                params.width = -1
-                progressBar.layoutParams = params
-            }
+        progressTrack.post {
+            val width = progressTrack.width * percent / 100
+            val params = progressBar.layoutParams as FrameLayout.LayoutParams
+            params.width = width
+            progressBar.layoutParams = params
         }
     }
 
@@ -473,6 +468,8 @@ class LearningActivity : Activity() {
 
         addGap(quizContainer, 15)
 
+        val optionButtons = mutableListOf<TextView>()
+
         current.options.forEachIndexed { index, option ->
 
             val optionButton = text(
@@ -493,6 +490,7 @@ class LearningActivity : Activity() {
             params.setMargins(0, 0, 0, dp(9))
 
             quizContainer.addView(optionButton, params)
+            optionButtons.add(optionButton)
 
             optionButton.setOnClickListener {
 
@@ -502,29 +500,23 @@ class LearningActivity : Activity() {
 
                 if (index == current.answer) {
                     score++
-
-                    optionButton.background = rounded(
-                        Color.rgb(20, 90, 65),
-                        12,
-                        green
-                    )
-                } else {
-                    optionButton.background = rounded(
-                        Color.rgb(100, 30, 45),
-                        12,
-                        red
-                    )
                 }
 
-                for (i in current.options.indices) {
-                    if (i == current.answer) {
-                        val correctButton =
-                            quizContainer.getChildAt(i + 4) as? TextView
+                optionButtons.forEachIndexed { buttonIndex, button ->
 
-                        correctButton?.background = rounded(
+                    button.isEnabled = false
+
+                    if (buttonIndex == current.answer) {
+                        button.background = rounded(
                             Color.rgb(20, 90, 65),
                             12,
                             green
+                        )
+                    } else if (buttonIndex == index) {
+                        button.background = rounded(
+                            Color.rgb(100, 30, 45),
+                            12,
+                            red
                         )
                     }
                 }
@@ -546,7 +538,12 @@ class LearningActivity : Activity() {
                 quizContainer.addView(feedback)
 
                 quizContainer.addView(
-                    text("Score: $score / ${questions.size}", 13f, green, true)
+                    text(
+                        "Score: $score / ${questions.size}",
+                        13f,
+                        green,
+                        true
+                    )
                 )
 
                 val nextButton = button(
@@ -559,15 +556,12 @@ class LearningActivity : Activity() {
 
                 val nextParams = LinearLayout.LayoutParams(-1, dp(48))
                 nextParams.setMargins(0, dp(15), 0, 0)
+
                 quizContainer.addView(nextButton, nextParams)
 
                 nextButton.setOnClickListener {
                     questionIndex++
                     renderQuestion()
-                }
-
-                for (i in 0 until current.options.size) {
-                    quizContainer.getChildAt(i + 3)?.isEnabled = false
                 }
             }
         }
@@ -626,6 +620,7 @@ class LearningActivity : Activity() {
                 green,
                 true
             )
+
             success.gravity = Gravity.CENTER
             quizContainer.addView(success)
             addGap(quizContainer, 12)
@@ -651,342 +646,117 @@ class LearningActivity : Activity() {
 
     private fun getQuestions(): List<Quiz> {
 
+        fun q(
+            question: String,
+            options: List<String>,
+            answer: Int,
+            explanation: String
+        ) = Quiz(question, options, answer, explanation)
+
         return when (course.lowercase()) {
 
             "python" -> listOf(
-                Quiz("Which keyword defines a function in Python?",
-                    listOf("function", "def", "fun", "define"), 1,
-                    "Python uses def to define a function."),
-
-                Quiz("Which function displays output?",
-                    listOf("input()", "show()", "print()", "display()"), 2,
-                    "print() displays output in Python."),
-
-                Quiz("Which symbol creates a list?",
-                    listOf("{}", "()", "[]", "<>"), 2,
-                    "Square brackets create a Python list."),
-
-                Quiz("What is the first index of a Python list?",
-                    listOf("0", "1", "-1", "2"), 0,
-                    "Python indexing starts from zero."),
-
-                Quiz("Which operator checks equality?",
-                    listOf("=", "==", "!=", "<>"), 1,
-                    "Double equals compares two values."),
-
-                Quiz("Which keyword starts a loop over a sequence?",
-                    listOf("repeat", "loop", "for", "iterate"), 2,
-                    "The for keyword iterates over a sequence."),
-
-                Quiz("Which function returns the length of a list?",
-                    listOf("size()", "count()", "length()", "len()"), 3,
-                    "len() returns the number of items."),
-
-                Quiz("Which data type stores key-value pairs?",
-                    listOf("List", "Tuple", "Dictionary", "Set"), 2,
-                    "A dictionary stores key-value pairs."),
-
-                Quiz("Which keyword sends a value back from a function?",
-                    listOf("break", "return", "continue", "pass"), 1,
-                    "return sends a result back to the caller."),
-
-                Quiz("What is int('5')?",
-                    listOf("5 as an integer", "A string", "5.0", "An error"), 0,
-                    "int() converts the string into an integer.")
+                q("Which keyword defines a function in Python?", listOf("function", "def", "fun", "define"), 1, "Python uses def to define a function."),
+                q("Which function displays output?", listOf("input()", "show()", "print()", "display()"), 2, "print() displays output in Python."),
+                q("Which symbol creates a list?", listOf("{}", "()", "[]", "<>"), 2, "Square brackets create a Python list."),
+                q("What is the first index of a Python list?", listOf("0", "1", "-1", "2"), 0, "Python indexing starts from zero."),
+                q("Which operator checks equality?", listOf("=", "==", "!=", "<>"), 1, "Double equals compares two values."),
+                q("Which keyword starts a loop over a sequence?", listOf("repeat", "loop", "for", "iterate"), 2, "The for keyword iterates over a sequence."),
+                q("Which function returns the length of a list?", listOf("size()", "count()", "length()", "len()"), 3, "len() returns the number of items."),
+                q("Which data type stores key-value pairs?", listOf("List", "Tuple", "Dictionary", "Set"), 2, "A dictionary stores key-value pairs."),
+                q("Which keyword sends a value back from a function?", listOf("break", "return", "continue", "pass"), 1, "return sends a result back to the caller."),
+                q("What is int('5')?", listOf("5 as an integer", "A string", "5.0", "An error"), 0, "int() converts the string into an integer.")
             )
 
             "sql", "mysql", "sql and database" -> listOf(
-                Quiz("Which SQL command retrieves records?",
-                    listOf("INSERT", "UPDATE", "SELECT", "DELETE"), 2,
-                    "SELECT retrieves data from a table."),
-
-                Quiz("Which clause filters records?",
-                    listOf("ORDER BY", "WHERE", "GROUP BY", "JOIN"), 1,
-                    "WHERE applies a condition to records."),
-
-                Quiz("Which command adds new records?",
-                    listOf("INSERT", "ALTER", "DROP", "SELECT"), 0,
-                    "INSERT adds new records to a table."),
-
-                Quiz("Which command modifies existing records?",
-                    listOf("CREATE", "UPDATE", "SELECT", "SHOW"), 1,
-                    "UPDATE changes existing records."),
-
-                Quiz("Which command removes records?",
-                    listOf("DELETE", "CREATE", "ALTER", "SELECT"), 0,
-                    "DELETE removes records from a table."),
-
-                Quiz("What uniquely identifies a row?",
-                    listOf("Foreign key", "Primary key", "Column", "View"), 1,
-                    "A primary key uniquely identifies each row."),
-
-                Quiz("Which clause sorts query results?",
-                    listOf("WHERE", "HAVING", "ORDER BY", "LIMIT"), 2,
-                    "ORDER BY sorts the result set."),
-
-                Quiz("Which function counts rows?",
-                    listOf("SUM()", "AVG()", "COUNT()", "MAX()"), 2,
-                    "COUNT() returns the number of rows."),
-
-                Quiz("Which operation combines related tables?",
-                    listOf("JOIN", "DELETE", "DROP", "INSERT"), 0,
-                    "JOIN combines related rows from tables."),
-
-                Quiz("Which command creates a table?",
-                    listOf("MAKE TABLE", "NEW TABLE", "CREATE TABLE", "ADD TABLE"), 2,
-                    "CREATE TABLE creates a new table.")
+                q("Which SQL command retrieves records?", listOf("INSERT", "UPDATE", "SELECT", "DELETE"), 2, "SELECT retrieves data from a table."),
+                q("Which clause filters records?", listOf("ORDER BY", "WHERE", "GROUP BY", "JOIN"), 1, "WHERE applies a condition to records."),
+                q("Which command adds new records?", listOf("INSERT", "ALTER", "DROP", "SELECT"), 0, "INSERT adds new records to a table."),
+                q("Which command modifies existing records?", listOf("CREATE", "UPDATE", "SELECT", "SHOW"), 1, "UPDATE changes existing records."),
+                q("Which command removes records?", listOf("DELETE", "CREATE", "ALTER", "SELECT"), 0, "DELETE removes records from a table."),
+                q("What uniquely identifies a row?", listOf("Foreign key", "Primary key", "Column", "View"), 1, "A primary key uniquely identifies each row."),
+                q("Which clause sorts query results?", listOf("WHERE", "HAVING", "ORDER BY", "LIMIT"), 2, "ORDER BY sorts the result set."),
+                q("Which function counts rows?", listOf("SUM()", "AVG()", "COUNT()", "MAX()"), 2, "COUNT() returns the number of rows."),
+                q("Which operation combines related tables?", listOf("JOIN", "DELETE", "DROP", "INSERT"), 0, "JOIN combines related rows from tables."),
+                q("Which command creates a table?", listOf("MAKE TABLE", "NEW TABLE", "CREATE TABLE", "ADD TABLE"), 2, "CREATE TABLE creates a new table.")
             )
 
             "java" -> listOf(
-                Quiz("Which keyword creates an object?",
-                    listOf("class", "static", "new", "void"), 2,
-                    "new creates an object in Java."),
-
-                Quiz("Which method is the usual Java entry point?",
-                    listOf("start()", "main()", "run()", "init()"), 1,
-                    "The main method is the standard entry point."),
-
-                Quiz("Which type stores whole numbers?",
-                    listOf("int", "String", "boolean", "char[]"), 0,
-                    "int stores integer values."),
-
-                Quiz("Which symbol starts a single-line comment?",
-                    listOf("##", "//", "<!--", "**"), 1,
-                    "// starts a single-line comment."),
-
-                Quiz("Which type stores text?",
-                    listOf("int", "double", "String", "boolean"), 2,
-                    "String represents text."),
-
-                Quiz("Which keyword inherits a class?",
-                    listOf("implements", "extends", "inherits", "superclass"), 1,
-                    "extends is used for class inheritance."),
-
-                Quiz("Which keyword belongs to a class rather than an object?",
-                    listOf("static", "private", "new", "this"), 0,
-                    "static members belong to the class."),
-
-                Quiz("Which method compares String contents?",
-                    listOf("==", "equals()", "compare", "same()"), 1,
-                    "equals() compares String contents."),
-
-                Quiz("Which statement prints text?",
-                    listOf("System.out.println()", "Console.write()", "printline()", "echo()"), 0,
-                    "System.out.println() prints a line."),
-
-                Quiz("Which keyword declares a class?",
-                    listOf("object", "struct", "class", "define"), 2,
-                    "class declares a Java class.")
+                q("Which keyword creates an object?", listOf("class", "static", "new", "void"), 2, "new creates an object in Java."),
+                q("Which method is the usual Java entry point?", listOf("start()", "main()", "run()", "init()"), 1, "The main method is the standard entry point."),
+                q("Which type stores whole numbers?", listOf("int", "String", "boolean", "char[]"), 0, "int stores integer values."),
+                q("Which symbol starts a single-line comment?", listOf("##", "//", "<!--", "**"), 1, "// starts a single-line comment."),
+                q("Which type stores text?", listOf("int", "double", "String", "boolean"), 2, "String represents text."),
+                q("Which keyword inherits a class?", listOf("implements", "extends", "inherits", "superclass"), 1, "extends is used for class inheritance."),
+                q("Which keyword belongs to a class rather than an object?", listOf("static", "private", "new", "this"), 0, "static members belong to the class."),
+                q("Which method compares String contents?", listOf("==", "equals()", "compare", "same()"), 1, "equals() compares String contents."),
+                q("Which statement prints text?", listOf("System.out.println()", "Console.write()", "printline()", "echo()"), 0, "System.out.println() prints a line."),
+                q("Which keyword declares a class?", listOf("object", "struct", "class", "define"), 2, "class declares a Java class.")
             )
 
             "html" -> listOf(
-                Quiz("Which tag creates a hyperlink?",
-                    listOf("<p>", "<a>", "<h1>", "<img>"), 1,
-                    "The anchor tag creates hyperlinks."),
-
-                Quiz("Which tag creates a paragraph?",
-                    listOf("<p>", "<div>", "<br>", "<hr>"), 0,
-                    "The p tag defines a paragraph."),
-
-                Quiz("Which tag displays an image?",
-                    listOf("<picture-src>", "<image>", "<img>", "<src>"), 2,
-                    "The img tag embeds an image."),
-
-                Quiz("Which attribute specifies a link destination?",
-                    listOf("src", "href", "alt", "title"), 1,
-                    "href specifies the hyperlink destination."),
-
-                Quiz("Which tag creates the largest standard heading?",
-                    listOf("<h6>", "<head>", "<h1>", "<heading>"), 2,
-                    "h1 is the highest-level heading."),
-
-                Quiz("Which tag inserts a line break?",
-                    listOf("<break>", "<lb>", "<br>", "<newline>"), 2,
-                    "br inserts a line break."),
-
-                Quiz("Which tag creates an unordered list?",
-                    listOf("<ol>", "<ul>", "<li>", "<list>"), 1,
-                    "ul creates an unordered list."),
-
-                Quiz("Which tag creates a form?",
-                    listOf("<input>", "<form>", "<button>", "<fieldset-only>"), 1,
-                    "form groups form controls."),
-
-                Quiz("Which declaration identifies an HTML5 document?",
-                    listOf("<html5>", "<!DOCTYPE html>", "<document>", "<doctype5>"), 1,
-                    "DOCTYPE html declares an HTML5 document."),
-
-                Quiz("Which attribute provides alternative image text?",
-                    listOf("href", "src", "alt", "name"), 2,
-                    "alt provides alternative text for an image.")
+                q("Which tag creates a hyperlink?", listOf("<p>", "<a>", "<h1>", "<img>"), 1, "The anchor tag creates hyperlinks."),
+                q("Which tag creates a paragraph?", listOf("<p>", "<div>", "<br>", "<hr>"), 0, "The p tag defines a paragraph."),
+                q("Which tag displays an image?", listOf("<picture-src>", "<image>", "<img>", "<src>"), 2, "The img tag embeds an image."),
+                q("Which attribute specifies a link destination?", listOf("src", "href", "alt", "title"), 1, "href specifies the hyperlink destination."),
+                q("Which tag creates the largest standard heading?", listOf("<h6>", "<head>", "<h1>", "<heading>"), 2, "h1 is the highest-level heading."),
+                q("Which tag inserts a line break?", listOf("<break>", "<lb>", "<br>", "<newline>"), 2, "br inserts a line break."),
+                q("Which tag creates an unordered list?", listOf("<ol>", "<ul>", "<li>", "<list>"), 1, "ul creates an unordered list."),
+                q("Which tag creates a form?", listOf("<input>", "<form>", "<button>", "<fieldset-only>"), 1, "form groups form controls."),
+                q("Which declaration identifies an HTML5 document?", listOf("<html5>", "<!DOCTYPE html>", "<document>", "<doctype5>"), 1, "DOCTYPE html declares an HTML5 document."),
+                q("Which attribute provides alternative image text?", listOf("href", "src", "alt", "name"), 2, "alt provides alternative text for an image.")
             )
 
             "css" -> listOf(
-                Quiz("Which property changes text color?",
-                    listOf("background", "font-size", "color", "margin"), 2,
-                    "color changes text color."),
-
-                Quiz("Which property changes background color?",
-                    listOf("background-color", "text-color", "font", "border"), 0,
-                    "background-color sets the background color."),
-
-                Quiz("Which property controls outer spacing?",
-                    listOf("padding", "margin", "border", "width"), 1,
-                    "margin controls space outside an element."),
-
-                Quiz("Which property controls inner spacing?",
-                    listOf("padding", "margin", "outline", "position"), 0,
-                    "padding controls space inside an element."),
-
-                Quiz("Which selector targets an ID?",
-                    listOf(".name", "#name", "*name", "@name"), 1,
-                    "# selects an element by ID."),
-
-                Quiz("Which selector targets a class?",
-                    listOf("#box", ".box", "@box", "$box"), 1,
-                    "A dot selects a class."),
-
-                Quiz("Which value enables a flex container?",
-                    listOf("display: block", "display: flex", "position: flex", "flex: display"), 1,
-                    "display: flex enables Flexbox layout."),
-
-                Quiz("Which property adds a border?",
-                    listOf("outline-color", "border", "edge", "frame"), 1,
-                    "border adds an element border."),
-
-                Quiz("Which property controls text size?",
-                    listOf("font-size", "text-weight", "size", "font-style"), 0,
-                    "font-size controls the size of text."),
-
-                Quiz("Which pseudo-class applies on pointer hover?",
-                    listOf(":active", ":focus", ":hover", ":visited"), 2,
-                    ":hover applies while an element is hovered.")
+                q("Which property changes text color?", listOf("background", "font-size", "color", "margin"), 2, "color changes text color."),
+                q("Which property changes background color?", listOf("background-color", "text-color", "font", "border"), 0, "background-color sets the background color."),
+                q("Which property controls outer spacing?", listOf("padding", "margin", "border", "width"), 1, "margin controls space outside an element."),
+                q("Which property controls inner spacing?", listOf("padding", "margin", "outline", "position"), 0, "padding controls space inside an element."),
+                q("Which selector targets an ID?", listOf(".name", "#name", "*name", "@name"), 1, "# selects an element by ID."),
+                q("Which selector targets a class?", listOf("#box", ".box", "@box", "\$box"), 1, "A dot selects a class."),
+                q("Which value enables a flex container?", listOf("display: block", "display: flex", "position: flex", "flex: display"), 1, "display: flex enables Flexbox layout."),
+                q("Which property adds a border?", listOf("outline-color", "border", "edge", "frame"), 1, "border adds an element border."),
+                q("Which property controls text size?", listOf("font-size", "text-weight", "size", "font-style"), 0, "font-size controls the size of text."),
+                q("Which pseudo-class applies on pointer hover?", listOf(":active", ":focus", ":hover", ":visited"), 2, ":hover applies while an element is hovered.")
             )
 
             "javascript" -> listOf(
-                Quiz("Which keyword declares a block-scoped variable?",
-                    listOf("var", "let", "define", "int"), 1,
-                    "let declares a block-scoped variable."),
-
-                Quiz("Which keyword declares a constant?",
-                    listOf("var", "let", "const", "static"), 2,
-                    "const declares a variable that cannot be reassigned."),
-
-                Quiz("Which function prints to the browser console?",
-                    listOf("print()", "console.log()", "echo()", "writeConsole()"), 1,
-                    "console.log() writes to the console."),
-
-                Quiz("Which operator checks strict equality?",
-                    listOf("=", "==", "===", "!="), 2,
-                    "=== checks equality without type conversion."),
-
-                Quiz("Which structure stores multiple values?",
-                    listOf("Array", "Boolean", "Number", "Symbol"), 0,
-                    "An array stores multiple values."),
-
-                Quiz("Which keyword declares a function?",
-                    listOf("method", "function", "define", "func"), 1,
-                    "function declares a function."),
-
-                Quiz("Which method selects an element by ID?",
-                    listOf("getElementById()", "queryID()", "selectByName()", "findID()"), 0,
-                    "document.getElementById() selects by ID."),
-
-                Quiz("Which method registers an event handler?",
-                    listOf("addEventListener()", "addEvent()", "listenTo()", "onEvent()"), 0,
-                    "addEventListener() registers an event listener."),
-
-                Quiz("What does JSON stand for?",
-                    listOf("Java Source Object Network", "JavaScript Object Notation", "Java System Output Name", "Joined Script Object Number"), 1,
-                    "JSON means JavaScript Object Notation."),
-
-                Quiz("Which array method transforms each item?",
-                    listOf("filter()", "map()", "push()", "pop()"), 1,
-                    "map() creates a transformed array.")
+                q("Which keyword declares a block-scoped variable?", listOf("var", "let", "define", "int"), 1, "let declares a block-scoped variable."),
+                q("Which keyword declares a constant?", listOf("var", "let", "const", "static"), 2, "const declares a variable that cannot be reassigned."),
+                q("Which function prints to the browser console?", listOf("print()", "console.log()", "echo()", "writeConsole()"), 1, "console.log() writes to the console."),
+                q("Which operator checks strict equality?", listOf("=", "==", "===", "!="), 2, "=== checks equality without type conversion."),
+                q("Which structure stores multiple values?", listOf("Array", "Boolean", "Number", "Symbol"), 0, "An array stores multiple values."),
+                q("Which keyword declares a function?", listOf("method", "function", "define", "func"), 1, "function declares a function."),
+                q("Which method selects an element by ID?", listOf("getElementById()", "queryID()", "selectByName()", "findID()"), 0, "document.getElementById() selects by ID."),
+                q("Which method registers an event handler?", listOf("addEventListener()", "addEvent()", "listenTo()", "onEvent()"), 0, "addEventListener() registers an event listener."),
+                q("What does JSON stand for?", listOf("Java Source Object Network", "JavaScript Object Notation", "Java System Output Name", "Joined Script Object Number"), 1, "JSON means JavaScript Object Notation."),
+                q("Which array method transforms each item?", listOf("filter()", "map()", "push()", "pop()"), 1, "map() creates a transformed array.")
             )
 
             "kotlin" -> listOf(
-                Quiz("Which keyword declares a function?",
-                    listOf("function", "def", "fun", "method"), 2,
-                    "Kotlin uses fun to declare functions."),
-
-                Quiz("Which keyword declares a read-only variable?",
-                    listOf("var", "val", "let", "const"), 1,
-                    "val declares a read-only reference."),
-
-                Quiz("Which keyword declares a mutable variable?",
-                    listOf("val", "var", "fun", "class"), 1,
-                    "var declares a variable that can be reassigned."),
-
-                Quiz("Which function prints output?",
-                    listOf("echo()", "printLine()", "println()", "display()"), 2,
-                    "println() prints output with a new line."),
-
-                Quiz("Which keyword declares a class?",
-                    listOf("objectType", "class", "struct", "define"), 1,
-                    "class declares a Kotlin class."),
-
-                Quiz("Which expression supports multiple branches?",
-                    listOf("switch", "when", "choose", "case"), 1,
-                    "when is Kotlin's multi-branch conditional expression."),
-
-                Quiz("Which type represents text?",
-                    listOf("Int", "Boolean", "String", "Double"), 2,
-                    "String represents text."),
-
-                Quiz("Which value represents no value?",
-                    listOf("empty", "zero", "null", "false"), 2,
-                    "null represents the absence of a value."),
-
-                Quiz("Which keyword declares a data class?",
-                    listOf("data", "record", "model", "value"), 0,
-                    "data class generates useful data methods."),
-
-                Quiz("What does ?. do?",
-                    listOf("Adds two values", "Safe call", "Declares a class", "Creates a loop"), 1,
-                    "The safe-call operator avoids calling on a null receiver.")
+                q("Which keyword declares a function?", listOf("function", "def", "fun", "method"), 2, "Kotlin uses fun to declare functions."),
+                q("Which keyword declares a read-only variable?", listOf("var", "val", "let", "const"), 1, "val declares a read-only reference."),
+                q("Which keyword declares a mutable variable?", listOf("val", "var", "fun", "class"), 1, "var declares a variable that can be reassigned."),
+                q("Which function prints output?", listOf("echo()", "printLine()", "println()", "display()"), 2, "println() prints output with a new line."),
+                q("Which keyword declares a class?", listOf("objectType", "class", "struct", "define"), 1, "class declares a Kotlin class."),
+                q("Which expression supports multiple branches?", listOf("switch", "when", "choose", "case"), 1, "when is Kotlin's multi-branch conditional expression."),
+                q("Which type represents text?", listOf("Int", "Boolean", "String", "Double"), 2, "String represents text."),
+                q("Which value represents no value?", listOf("empty", "zero", "null", "false"), 2, "null represents the absence of a value."),
+                q("Which keyword declares a data class?", listOf("data", "record", "model", "value"), 0, "data class generates useful data methods."),
+                q("What does ?. do?", listOf("Adds two values", "Safe call", "Declares a class", "Creates a loop"), 1, "The safe-call operator avoids calling on a null receiver.")
             )
 
             else -> listOf(
-                Quiz("What is the main purpose of learning $course?",
-                    listOf("Develop technical skills", "Clean a monitor", "Print documents only", "Change screen brightness"), 0,
-                    "Learning this subject develops technical skills."),
-
-                Quiz("What is an algorithm?",
-                    listOf("A step-by-step procedure", "A monitor", "A keyboard", "A cable"), 0,
-                    "An algorithm is a sequence of steps to solve a problem."),
-
-                Quiz("What is debugging?",
-                    listOf("Finding and fixing errors", "Deleting all files", "Installing a monitor", "Changing wallpaper"), 0,
-                    "Debugging identifies and fixes errors."),
-
-                Quiz("What is a variable?",
-                    listOf("A named storage location", "A printer", "A screen", "A network cable"), 0,
-                    "A variable stores a value."),
-
-                Quiz("What is testing?",
-                    listOf("Checking expected behavior", "Turning off a computer", "Formatting text", "Changing a password only"), 0,
-                    "Testing checks whether software behaves as expected."),
-
-                Quiz("What is documentation?",
-                    listOf("Written information about a system", "A keyboard shortcut", "A monitor setting", "A computer virus"), 0,
-                    "Documentation explains how a system works."),
-
-                Quiz("What is a database?",
-                    listOf("An organized collection of data", "A display device", "A mouse", "A power cable"), 0,
-                    "A database stores organized information."),
-
-                Quiz("What is the purpose of a function?",
-                    listOf("Reuse a block of code", "Increase screen size", "Delete an operating system", "Connect a printer"), 0,
-                    "Functions help organize and reuse code."),
-
-                Quiz("What is an input?",
-                    listOf("Data provided to a system", "Only the final result", "A screen color", "A power supply"), 0,
-                    "Input is data supplied to a system."),
-
-                Quiz("What is an output?",
-                    listOf("A result produced by a system", "A keyboard", "A programming language only", "A computer case"), 0,
-                    "Output is the result produced by a system.")
+                q("What is the main purpose of learning $course?", listOf("Develop technical skills", "Clean a monitor", "Print documents only", "Change screen brightness"), 0, "Learning this subject develops technical skills."),
+                q("What is an algorithm?", listOf("A step-by-step procedure", "A monitor", "A keyboard", "A cable"), 0, "An algorithm is a sequence of steps to solve a problem."),
+                q("What is debugging?", listOf("Finding and fixing errors", "Deleting all files", "Installing a monitor", "Changing wallpaper"), 0, "Debugging identifies and fixes errors."),
+                q("What is a variable?", listOf("A named storage location", "A printer", "A screen", "A network cable"), 0, "A variable stores a value."),
+                q("What is testing?", listOf("Checking expected behavior", "Turning off a computer", "Formatting text", "Changing a password only"), 0, "Testing checks whether software behaves as expected."),
+                q("What is documentation?", listOf("Written information about a system", "A keyboard shortcut", "A monitor setting", "A computer virus"), 0, "Documentation explains how a system works."),
+                q("What is a database?", listOf("An organized collection of data", "A display device", "A mouse", "A power cable"), 0, "A database stores organized information."),
+                q("What is the purpose of a function?", listOf("Reuse a block of code", "Increase screen size", "Delete an operating system", "Connect a printer"), 0, "Functions help organize and reuse code."),
+                q("What is an input?", listOf("Data provided to a system", "Only the final result", "A screen color", "A power supply"), 0, "Input is data supplied to a system."),
+                q("What is an output?", listOf("A result produced by a system", "A keyboard", "A programming language only", "A computer case"), 0, "Output is the result produced by a system.")
             )
         }
     }
@@ -1057,7 +827,6 @@ print("Welcome to CodeWithGG")
         }
 
         val output = when (course.lowercase()) {
-
             "python", "javascript" -> "Welcome CodeWithGG"
             "java" -> "Hello CodeWithGG"
             "sql", "mysql", "sql and database" ->
@@ -1227,6 +996,13 @@ print("Welcome to CodeWithGG")
         }
 
         progressText.text = "$percent% completed"
+
+        progressTrack.post {
+            val width = progressTrack.width * percent / 100
+            val params = progressBar.layoutParams as FrameLayout.LayoutParams
+            params.width = width
+            progressBar.layoutParams = params
+        }
 
         if (!wasAlreadyCompleted) {
             Toast.makeText(
