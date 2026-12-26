@@ -95,9 +95,8 @@ class MainActivity : Activity() {
         showPage("Home")
     }
 
-    private fun dp(value: Int): Int {
-        return (value * resources.displayMetrics.density).toInt()
-    }
+    private fun dp(value: Int): Int =
+        (value * resources.displayMetrics.density).toInt()
 
     private fun gradient(
         first: Int,
@@ -153,7 +152,6 @@ class MainActivity : Activity() {
     }
 
     private fun createLayout() {
-
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(bg)
@@ -235,7 +233,6 @@ class MainActivity : Activity() {
         )
 
         navItems.forEach { item ->
-
             val nav = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
@@ -313,7 +310,6 @@ class MainActivity : Activity() {
         emoji: String,
         action: () -> Unit
     ) {
-
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -364,7 +360,6 @@ class MainActivity : Activity() {
     }
 
     private fun buildHome() {
-
         val hero = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(21), dp(24), dp(21), dp(24))
@@ -397,10 +392,7 @@ class MainActivity : Activity() {
         val explore = label("EXPLORE COURSES   →", 13f, white, true).apply {
             gravity = Gravity.CENTER
             setPadding(dp(15), dp(13), dp(15), dp(13))
-            background = makeCardBackground(
-                Color.rgb(111, 78, 193),
-                13
-            )
+            background = makeCardBackground(Color.rgb(111, 78, 193), 13)
             isClickable = true
         }
 
@@ -489,7 +481,6 @@ class MainActivity : Activity() {
     }
 
     private fun buildCourses() {
-
         heading(
             "🎓 All Courses",
             "Explore programming and technology playlists"
@@ -515,7 +506,6 @@ class MainActivity : Activity() {
         content.addView(results)
 
         fun populate(query: String) {
-
             results.removeAllViews()
 
             val filtered = playlists.filter {
@@ -523,7 +513,6 @@ class MainActivity : Activity() {
             }
 
             filtered.forEachIndexed { index, playlist ->
-
                 val row = LinearLayout(this).apply {
                     orientation = LinearLayout.HORIZONTAL
                     gravity = Gravity.CENTER_VERTICAL
@@ -571,7 +560,6 @@ class MainActivity : Activity() {
         }
 
         search.addTextChangedListener(object : TextWatcher {
-
             override fun beforeTextChanged(
                 s: CharSequence?,
                 start: Int,
@@ -595,7 +583,6 @@ class MainActivity : Activity() {
     }
 
     private fun buildVideos() {
-
         heading(
             "▶ YouTube Playlists",
             "Select a playlist and start watching"
@@ -609,7 +596,6 @@ class MainActivity : Activity() {
     }
 
     private fun buildTutorials() {
-
         heading(
             "📚 Interactive Tutorials",
             "Choose a subject to start learning"
@@ -624,7 +610,6 @@ class MainActivity : Activity() {
     }
 
     private fun buildLesson() {
-
         val tutorial = selectedTutorial ?: return
 
         heading(
@@ -656,7 +641,6 @@ class MainActivity : Activity() {
     }
 
     private fun buildProjects() {
-
         heading(
             "🚀 Live Projects",
             "Practice with real-world examples"
@@ -683,7 +667,6 @@ class MainActivity : Activity() {
     }
 
     private fun buildAbout() {
-
         heading(
             "ℹ About CodeWithGG",
             "Learn • Code • Build"
@@ -731,7 +714,6 @@ class MainActivity : Activity() {
     }
 
     private fun openTopic(tutorial: GGTutorial, index: Int) {
-
         val intent = Intent(this, LearningActivity::class.java)
 
         intent.putExtra("course_title", tutorial.title)
@@ -744,7 +726,6 @@ class MainActivity : Activity() {
     }
 
     private fun openPlaylist(title: String, url: String) {
-
         if (url.isBlank()) {
             Toast.makeText(
                 this,
@@ -767,7 +748,6 @@ class MainActivity : Activity() {
     }
 
     private fun shareApp() {
-
         val intent = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
             putExtra(
@@ -782,7 +762,6 @@ class MainActivity : Activity() {
     }
 
     private fun showMenu() {
-
         val items = arrayOf(
             "Home",
             "Courses",
@@ -807,7 +786,6 @@ class MainActivity : Activity() {
 
     @Deprecated("Deprecated in Android")
     override fun onBackPressed() {
-
         if (currentPage == "Lesson") {
             showPage("Tutorials")
         } else if (currentPage != "Home") {
