@@ -58,7 +58,7 @@ class MainActivity : Activity() {
         GGPlaylist("Live Projects", "https://youtube.com/playlist?list=PLFdRPn51z3CbRiEG8IApFhf2wnU-ta5pm&si=XmZycNBM-REnKmjT")
     )
 
-    private val tutorials = listOf(
+    private val tutorialNames = listOf(
         "Python Programming", "SQL and Database", "DevOps",
         "SAP ABAP", "Logical Pattern Programs", "CRUD Operations",
         "Software Tester", "Software Developer", "Java Tester",
@@ -68,8 +68,13 @@ class MainActivity : Activity() {
         "Live Projects", "Excel", "Power BI", "Machine Learning",
         "Deep Learning", "C Programming", "C++ Programming",
         "Kotlin Android"
-    ).map { name ->
-        GGTutorial(name, playlists.find { it.title == name }?.url ?: "")
+    )
+
+    private val tutorials = tutorialNames.map { name ->
+        GGTutorial(
+            name,
+            playlists.find { it.title == name }?.url ?: ""
+        )
     }
 
     private val topics = listOf(
@@ -241,16 +246,16 @@ class MainActivity : Activity() {
                 setPadding(dp(2), dp(5), dp(2), dp(5))
             }
 
-            val color = if (item.second == currentPage) purple else muted
+            val navColor = if (item.second == currentPage) purple else muted
 
             nav.addView(
-                label(item.first, 20f, color, true).apply {
+                label(item.first, 20f, navColor, true).apply {
                     gravity = Gravity.CENTER
                 }
             )
 
             nav.addView(
-                label(item.second, 9f, color, true).apply {
+                label(item.second, 9f, navColor, true).apply {
                     gravity = Gravity.CENTER
                 }
             )
@@ -786,12 +791,10 @@ class MainActivity : Activity() {
 
     @Deprecated("Deprecated in Android")
     override fun onBackPressed() {
-        if (currentPage == "Lesson") {
-            showPage("Tutorials")
-        } else if (currentPage != "Home") {
-            showPage("Home")
-        } else {
-            super.onBackPressed()
+        when (currentPage) {
+            "Lesson" -> showPage("Tutorials")
+            "Home" -> super.onBackPressed()
+            else -> showPage("Home")
         }
     }
 }
