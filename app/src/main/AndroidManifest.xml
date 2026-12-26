@@ -10,7 +10,11 @@
         android:label="CodeWithGG"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
-            
+
+        <activity
+            android:name=".ProgressActivity"
+            android:exported="false" />
+        
         <activity
             android:name=".VideoPlayerActivity"
             android:exported="false" />
