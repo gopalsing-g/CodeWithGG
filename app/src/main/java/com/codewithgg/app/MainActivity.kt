@@ -7,6 +7,7 @@ import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.net.Uri
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
@@ -27,7 +28,6 @@ class MainActivity : Activity() {
     private val white = Color.WHITE
     private val muted = Color.rgb(155, 162, 181)
     private val red = Color.rgb(255, 45, 85)
-    private val purple = Color.rgb(135, 92, 255)
 
     private lateinit var content: LinearLayout
     private var currentPage = "Home"
@@ -202,7 +202,7 @@ class MainActivity : Activity() {
 
         root.addView(
             scroll,
-            LinearLayout.LayoutParams( -1, 0, 1f)
+            LinearLayout.LayoutParams(-1, 0, 1f)
         )
 
         // BOTTOM NAVIGATION
@@ -288,7 +288,6 @@ class MainActivity : Activity() {
     }
 
     private fun buildHome() {
-        // FEATURED VIDEO
         val hero = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             background = gradient(
@@ -324,10 +323,7 @@ class MainActivity : Activity() {
 
         val play = text("▶", 22f, white, true).apply {
             gravity = Gravity.CENTER
-            background = rounded(
-                Color.argb(180, 30, 30, 30),
-                50
-            )
+            background = rounded(Color.argb(180, 30, 30, 30), 50)
         }
 
         heroImage.addView(
@@ -353,7 +349,7 @@ class MainActivity : Activity() {
         space(hero, 5)
 
         hero.addView(
-            text("CodeWithGG  •  Programming Tutorials", 10f, Color.LTGRAY)
+            text("CodeWithGG • Programming Tutorials", 10f, Color.LTGRAY)
         )
 
         hero.setOnClickListener {
@@ -409,13 +405,11 @@ class MainActivity : Activity() {
             else selectedCategory
         )
 
-        val filtered = filterPlaylists(playlists, selectedCategory)
-        addVideoGrid(filtered)
+        addVideoGrid(filterPlaylists(playlists, selectedCategory))
 
         space(content, 18)
 
         addSectionTitle("Explore All Courses")
-
         addVideoGrid(playlists)
     }
 
@@ -452,13 +446,8 @@ class MainActivity : Activity() {
             val name = playlist.title.lowercase()
 
             when (category) {
-                "Python & AI" ->
-                    name.contains("python")
-
-                "SQL" ->
-                    name.contains("sql") ||
-                    name.contains("database")
-
+                "Python & AI" -> name.contains("python")
+                "SQL" -> name.contains("sql") || name.contains("database")
                 "Web Development" ->
                     name.contains("web") ||
                     name.contains("html") ||
@@ -467,24 +456,14 @@ class MainActivity : Activity() {
                     name.contains("react") ||
                     name.contains("express") ||
                     name.contains("mongodb")
-
-                "DevOps" ->
-                    name.contains("devops")
-
-                "Java" ->
-                    name.contains("java")
-
-                "SAP ABAP" ->
-                    name.contains("sap")
-
-                "Data Science" ->
-                    name.contains("data")
-
+                "DevOps" -> name.contains("devops")
+                "Java" -> name.contains("java")
+                "SAP ABAP" -> name.contains("sap")
+                "Data Science" -> name.contains("data")
                 "Projects" ->
                     name.contains("project") ||
                     name.contains("crud") ||
                     name.contains("logical")
-
                 else -> true
             }
         }
@@ -492,9 +471,11 @@ class MainActivity : Activity() {
 
     private fun buildPlaylistPage() {
         addSectionTitle("All Video Playlists")
+
         content.addView(
             text("Explore all 21 CodeWithGG learning playlists.", 12f, muted)
         )
+
         space(content, 15)
         addVideoGrid(playlists)
     }
@@ -521,9 +502,8 @@ class MainActivity : Activity() {
             )
 
             if (index + 1 < items.size) {
-                val gap = View(this)
                 row.addView(
-                    gap,
+                    View(this),
                     LinearLayout.LayoutParams(dp(11), 1)
                 )
 
@@ -540,7 +520,6 @@ class MainActivity : Activity() {
 
             content.addView(row)
             space(content, 13)
-
             index += 2
         }
     }
@@ -572,10 +551,7 @@ class MainActivity : Activity() {
 
         val play = text("▶", 17f, white, true).apply {
             gravity = Gravity.CENTER
-            background = rounded(
-                Color.argb(175, 20, 20, 20),
-                40
-            )
+            background = rounded(Color.argb(175, 20, 20, 20), 40)
         }
 
         thumbnail.addView(
@@ -611,12 +587,7 @@ class MainActivity : Activity() {
         }
 
         details.addView(
-            text(
-                playlist.title,
-                12f,
-                white,
-                true
-            ).apply {
+            text(playlist.title, 12f, white, true).apply {
                 maxLines = 2
             }
         )
@@ -648,7 +619,6 @@ class MainActivity : Activity() {
 
         infoRow.addView(bookmark)
         details.addView(infoRow)
-
         cardLayout.addView(details)
 
         cardLayout.setOnClickListener {
@@ -715,7 +685,9 @@ class MainActivity : Activity() {
             content.addView(
                 text("No saved playlists yet.", 14f, muted)
             )
+
             space(content, 8)
+
             content.addView(
                 text("Tap the ☆ icon on a video to save it.", 12f, muted)
             )
@@ -743,11 +715,7 @@ class MainActivity : Activity() {
         space(profile, 12)
 
         profile.addView(
-            text(
-                "Your programming learning destination.",
-                13f,
-                white
-            )
+            text("Your programming learning destination.", 13f, white)
         )
 
         content.addView(profile)
@@ -860,18 +828,32 @@ class MainActivity : Activity() {
             .apply()
     }
 
+    // OPEN PLAYLIST DIRECTLY IN YOUTUBE OR BROWSER
     private fun openPlaylist(title: String, url: String) {
         try {
-            val intent = Intent(this, VideoPlayerActivity::class.java)
-            intent.putExtra("playlist_title", title)
-            intent.putExtra("playlist_url", url)
-            startActivity(intent)
+            val youtubeIntent = Intent(Intent.ACTION_VIEW).apply {
+                data = Uri.parse(url)
+                setPackage("com.google.android.youtube")
+            }
+
+            startActivity(youtubeIntent)
+
         } catch (e: Exception) {
-            Toast.makeText(
-                this,
-                "Unable to open playlist",
-                Toast.LENGTH_SHORT
-            ).show()
+            try {
+                val browserIntent = Intent(
+                    Intent.ACTION_VIEW,
+                    Uri.parse(url)
+                )
+
+                startActivity(browserIntent)
+
+            } catch (error: Exception) {
+                Toast.makeText(
+                    this,
+                    "Unable to open $title",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
         }
     }
 
@@ -893,9 +875,6 @@ class MainActivity : Activity() {
     override fun onBackPressed() {
         when (currentPage) {
             "Home" -> super.onBackPressed()
-            "Search Results" -> showPage("Home")
-            "Saved" -> showPage("Home")
-            "Profile" -> showPage("Home")
             else -> showPage("Home")
         }
     }
