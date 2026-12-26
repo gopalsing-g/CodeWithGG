@@ -1,10 +1,7 @@
-
 package com.codewithgg.app
 
 import android.app.Activity
 import android.content.Intent
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -12,12 +9,10 @@ import android.net.Uri
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
-import android.util.LruCache
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
 import android.widget.*
-import java.net.URL
 
 data class GGPlaylist(
     val title: String,
@@ -32,13 +27,13 @@ data class GGPlaylist(
 
 class MainActivity : Activity() {
 
-    private val bg = Color.rgb(15, 17, 23)
-    private val cardColor = Color.rgb(29, 33, 43)
-    private val chipColor = Color.rgb(43, 48, 61)
+    private val bg = Color.rgb(10, 12, 18)
+    private val cardColor = Color.rgb(27, 31, 42)
+    private val chipColor = Color.rgb(39, 45, 59)
     private val white = Color.WHITE
-    private val muted = Color.rgb(165, 173, 188)
-    private val accent = Color.rgb(79, 140, 255)
-    private val cyan = Color.rgb(0, 205, 220)
+    private val muted = Color.rgb(165, 174, 190)
+    private val accent = Color.rgb(0, 205, 230)
+    private val red = Color.rgb(239, 38, 45)
 
     private lateinit var content: LinearLayout
     private lateinit var bottom: LinearLayout
@@ -50,12 +45,6 @@ class MainActivity : Activity() {
 
     private val prefs by lazy {
         getSharedPreferences("codewithgg_data", MODE_PRIVATE)
-    }
-
-    private val imageCache = object : LruCache<String, Bitmap>(20) {
-        override fun sizeOf(key: String, value: Bitmap): Int {
-            return value.byteCount / 1024
-        }
     }
 
     private val playlists = listOf(
@@ -109,12 +98,12 @@ class MainActivity : Activity() {
         bottom = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            setPadding(dp(6), dp(5), dp(6), dp(5))
-            setBackgroundColor(bg)
+            setPadding(dp(8), dp(7), dp(8), dp(7))
+            setBackgroundColor(Color.rgb(13, 17, 28))
         }
 
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
-        root.addView(bottom, LinearLayout.LayoutParams(-1, dp(62)))
+        root.addView(bottom, LinearLayout.LayoutParams(-1, dp(78)))
 
         setContentView(root)
         showPage("Home")
@@ -136,10 +125,14 @@ class MainActivity : Activity() {
     }
 
     private fun addTopBar() {
-        val row = LinearLayout(this).apply {
+        val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(16), dp(10), dp(16), dp(10))
+            setPadding(dp(17), dp(15), dp(17), dp(15))
+            background = GradientDrawable(
+                GradientDrawable.Orientation.LEFT_RIGHT,
+                intArrayOf(Color.rgb(5, 24, 48), Color.rgb(24, 8, 52))
+            )
         }
 
         val logo = ImageView(this).apply {
@@ -147,31 +140,34 @@ class MainActivity : Activity() {
             scaleType = ImageView.ScaleType.FIT_CENTER
             contentDescription = "CodeWithGG logo"
         }
+        header.addView(logo, LinearLayout.LayoutParams(dp(52), dp(52)))
 
-        row.addView(logo, LinearLayout.LayoutParams(dp(38), dp(38)))
-
-        val brand = makeText("CodeWithGG", 19f, white, true).apply {
-            setPadding(dp(9), 0, 0, 0)
+        val brandColumn = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(10), 0, 0, 0)
         }
 
-        row.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
+        val brand = makeText("CodeWithGG", 23f, white, true)
+        val tagline = makeText("Learn  •  Practice  •  Build", 11f, muted, false)
+        brandColumn.addView(brand)
+        brandColumn.addView(tagline)
+        header.addView(brandColumn, LinearLayout.LayoutParams(0, -2, 1f))
 
-        val search = makeText("⌕", 27f, white, true).apply {
+        val search = makeText("⌕", 30f, white, true).apply {
             gravity = Gravity.CENTER
-            setPadding(dp(10), 0, dp(10), 0)
+            setPadding(dp(10), dp(4), dp(10), dp(4))
             setOnClickListener { showPage("Courses") }
         }
+        header.addView(search)
 
-        row.addView(search)
-
-        val profile = makeText("☺", 23f, white, true).apply {
+        val profile = makeText("●", 23f, white, true).apply {
             gravity = Gravity.CENTER
-            setPadding(dp(8), 0, 0, 0)
+            setPadding(dp(12), dp(4), dp(3), dp(4))
             setOnClickListener { showPage("You") }
         }
+        header.addView(profile)
 
-        row.addView(profile)
-        content.addView(row)
+        content.addView(header)
     }
 
     private fun homePage() {
@@ -182,7 +178,6 @@ class MainActivity : Activity() {
         courseListContainer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
         }
-
         content.addView(courseListContainer)
         refreshCourseList()
         addBottomSpace()
@@ -195,12 +190,12 @@ class MainActivity : Activity() {
             setTextColor(white)
             textSize = 14f
             setSingleLine(true)
-            setPadding(dp(16), dp(10), dp(16), dp(10))
+            setPadding(dp(16), dp(11), dp(16), dp(11))
             background = rounded(chipColor, 25)
             setText(searchQuery)
         }
 
-        content.addView(input, margins(-1, dp(46), 14, 3, 14, 10))
+        content.addView(input, margins(-1, dp(48), 14, 10, 14, 10))
 
         input.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
@@ -216,35 +211,6 @@ class MainActivity : Activity() {
         })
     }
 
-    private fun refreshCourseList() {
-        courseListContainer.removeAllViews()
-
-        val results = filteredCourses()
-
-        if (results.isEmpty()) {
-            courseListContainer.addView(
-                makeText("No courses found. Try another search.", 14f, muted, false),
-                margins(-1, -2, 16, 20, 16, 20)
-            )
-            return
-        }
-
-        if (searchQuery.isBlank()) {
-            sectionTitleInto(courseListContainer, "Recommended for you")
-            results.take(5).forEach {
-                addCourseCard(it, courseListContainer)
-            }
-
-            sectionTitleInto(courseListContainer, "All tutorials")
-        } else {
-            sectionTitleInto(courseListContainer, "Search results")
-        }
-
-        results.forEach {
-            addCourseCard(it, courseListContainer)
-        }
-    }
-
     private fun addCategoryChips() {
         val horizontal = HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = false
@@ -253,26 +219,25 @@ class MainActivity : Activity() {
 
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            setPadding(dp(12), dp(3), dp(12), dp(10))
+            setPadding(dp(12), dp(4), dp(12), dp(12))
         }
 
         val categories = listOf(
-            "All", "Python", "Java", "SQL",
-            "Web", "Data Science", "DevOps", "Projects", "Other"
+            "All", "Python", "Java", "SQL", "Web",
+            "Data Science", "DevOps", "Projects", "Other"
         )
 
         categories.forEach { category ->
             val chip = TextView(this).apply {
                 text = category
-                textSize = 12f
+                textSize = 13f
                 gravity = Gravity.CENTER
-                setPadding(dp(14), dp(8), dp(14), dp(8))
+                setPadding(dp(16), dp(9), dp(16), dp(9))
                 setTextColor(if (selectedCategory == category) Color.BLACK else white)
                 background = rounded(
                     if (selectedCategory == category) white else chipColor,
-                    22
+                    24
                 )
-
                 setOnClickListener {
                     selectedCategory = category
                     showPage("Home")
@@ -281,7 +246,7 @@ class MainActivity : Activity() {
 
             row.addView(
                 chip,
-                LinearLayout.LayoutParams(-2, dp(34)).apply {
+                LinearLayout.LayoutParams(-2, dp(40)).apply {
                     marginEnd = dp(8)
                 }
             )
@@ -305,97 +270,65 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun thumbnailUrl(item: GGPlaylist): String {
-        val photo = when {
-            item.title.contains("Python", true) ||
-            item.title.contains("Logical", true) ->
-                "photo-1526379095098-d400fd0bf935"
+    private fun refreshCourseList() {
+        courseListContainer.removeAllViews()
+        val results = filteredCourses()
 
-            item.title.contains("SQL", true) ||
-            item.title.contains("MongoDB", true) ||
-            item.title.contains("CRUD", true) ->
-                "photo-1544383835-bda2bc66a55d"
-
-            item.title.contains("Java", true) ->
-                "photo-1517694712202-14dd9538aa97"
-
-            item.title.contains("DevOps", true) ->
-                "photo-1667372393119-3d4c48d07fc9"
-
-            item.title.contains("Data", true) ->
-                "photo-1551288049-bebda4e38f71"
-
-            item.title.contains("SAP", true) ->
-                "photo-1451187580459-43490279c0fa"
-
-            item.title.contains("HTML", true) ||
-            item.title.contains("CSS", true) ||
-            item.title.contains("Web", true) ||
-            item.title.contains("React", true) ||
-            item.title.contains("Express", true) ||
-            item.title.contains("JavaScript", true) ->
-                "photo-1498050108023-c5249f4df085"
-
-            item.title.contains("Project", true) ->
-                "photo-1519389950473-47ba0277781c"
-
-            else ->
-                "photo-1515879218367-8466d910aaa4"
-        }
-
-        return "https://images.unsplash.com/$photo?w=900&auto=format&fit=crop&q=85"
-    }
-
-    private fun loadThumbnail(imageView: ImageView, imageUrl: String) {
-        imageView.tag = imageUrl
-
-        val cached = imageCache.get(imageUrl)
-        if (cached != null) {
-            imageView.setImageBitmap(cached)
+        if (results.isEmpty()) {
+            courseListContainer.addView(
+                makeText("No courses found. Try another search.", 14f, muted, false),
+                margins(-1, -2, 16, 20, 16, 20)
+            )
             return
         }
 
-        Thread {
-            try {
-                val connection = URL(imageUrl).openConnection()
-                connection.connectTimeout = 10000
-                connection.readTimeout = 10000
-                connection.setRequestProperty("User-Agent", "CodeWithGG-Android")
-
-                val bitmap = connection.getInputStream().use {
-                    BitmapFactory.decodeStream(it)
-                }
-
-                if (bitmap != null) {
-                    imageCache.put(imageUrl, bitmap)
-
-                    runOnUiThread {
-                        if (imageView.tag == imageUrl) {
-                            imageView.setImageBitmap(bitmap)
-                        }
-                    }
-                }
-            } catch (_: Exception) {
-                // Keep the designed placeholder if the image cannot load.
-            }
-        }.start()
+        if (searchQuery.isBlank()) {
+            sectionTitleInto(courseListContainer, "Recommended for you")
+            results.take(5).forEach { addCourseCard(it, courseListContainer) }
+            sectionTitleInto(courseListContainer, "Latest Tutorials")
+            results.forEach { addCourseCard(it, courseListContainer) }
+        } else {
+            sectionTitleInto(courseListContainer, "Search results")
+            results.forEach { addCourseCard(it, courseListContainer) }
+        }
     }
 
-    private fun addCourseCard(
-        item: GGPlaylist,
-        target: LinearLayout = content
-    ) {
+    private fun thumbnailRes(item: GGPlaylist): Int {
+        return when (item.title) {
+            "Python Programming" -> R.drawable.thumb_python_programming
+            "SQL and Database" -> R.drawable.thumb_sql_and_database
+            "DevOps" -> R.drawable.thumb_devops
+            "SAP ABAP" -> R.drawable.thumb_sap_abap
+            "Logical Pattern Programs" -> R.drawable.thumb_logical_pattern_programs
+            "CRUD Operations" -> R.drawable.thumb_crud_operations
+            "Software Tester" -> R.drawable.thumb_software_tester
+            "Software Developer" -> R.drawable.thumb_software_developer
+            "Java Tester" -> R.drawable.thumb_java_tester
+            "Java J2SE Developer" -> R.drawable.thumb_java_j2se_developer
+            "Java J2EE Developer" -> R.drawable.thumb_java_j2ee_developer
+            "Data Analyst" -> R.drawable.thumb_data_analyst
+            "Data Science" -> R.drawable.thumb_data_science
+            "Web Development" -> R.drawable.thumb_web_development
+            "HTML" -> R.drawable.thumb_html
+            "CSS" -> R.drawable.thumb_css
+            "JavaScript" -> R.drawable.thumb_javascript
+            "React JS" -> R.drawable.thumb_react_js
+            "Express JS" -> R.drawable.thumb_express_js
+            "MongoDB" -> R.drawable.thumb_mongodb
+            "Live Projects" -> R.drawable.thumb_live_projects
+            else -> R.drawable.thumb_python_programming
+        }
+    }
+
+    private fun addCourseCard(item: GGPlaylist, target: LinearLayout = content) {
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(0, 0, 0, dp(12))
+            setPadding(0, 0, 0, dp(13))
         }
 
         val screenWidthDp =
-            (resources.displayMetrics.widthPixels /
-                resources.displayMetrics.density).toInt()
-
-        val thumbWidthDp = screenWidthDp - 24
-        val thumbHeightDp = (thumbWidthDp * 9f / 16f).toInt()
+            (resources.displayMetrics.widthPixels / resources.displayMetrics.density).toInt()
+        val thumbnailHeight = ((screenWidthDp - 24) * 9f / 16f).toInt()
 
         val thumbnail = FrameLayout(this).apply {
             background = rounded(cardColor, 13)
@@ -406,64 +339,27 @@ class MainActivity : Activity() {
 
         val image = ImageView(this).apply {
             scaleType = ImageView.ScaleType.CENTER_CROP
-            setBackgroundColor(Color.rgb(36, 48, 70))
+            setImageResource(thumbnailRes(item))
             contentDescription = "${item.title} course thumbnail"
         }
-
-        thumbnail.addView(
-            image,
-            FrameLayout.LayoutParams(-1, -1)
-        )
-
-        loadThumbnail(image, thumbnailUrl(item))
-
-        val shade = View(this).apply {
-            background = GradientDrawable(
-                GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(
-                    Color.TRANSPARENT,
-                    Color.argb(155, 0, 0, 0)
-                )
-            )
-        }
-
-        thumbnail.addView(
-            shade,
-            FrameLayout.LayoutParams(-1, -1)
-        )
-
-        val courseLabel = TextView(this).apply {
-            text = item.title
-            textSize = 18f
-            setTextColor(white)
-            typeface = Typeface.DEFAULT_BOLD
-            setShadowLayer(5f, 1f, 2f, Color.BLACK)
-            setPadding(dp(15), 0, dp(65), dp(13))
-            gravity = Gravity.BOTTOM or Gravity.START
-        }
-
-        thumbnail.addView(
-            courseLabel,
-            FrameLayout.LayoutParams(-1, -1)
-        )
+        thumbnail.addView(image, FrameLayout.LayoutParams(-1, -1))
 
         val play = TextView(this).apply {
             text = "▶"
-            textSize = 17f
+            textSize = 18f
             gravity = Gravity.CENTER
             setTextColor(Color.BLACK)
             background = rounded(Color.WHITE, 30)
-            elevation = dp(4).toFloat()
+            elevation = dp(5).toFloat()
         }
-
         thumbnail.addView(
             play,
-            FrameLayout.LayoutParams(dp(43), dp(43), Gravity.CENTER)
+            FrameLayout.LayoutParams(dp(46), dp(46), Gravity.CENTER)
         )
 
         card.addView(
             thumbnail,
-            LinearLayout.LayoutParams(-1, dp(thumbHeightDp)).apply {
+            LinearLayout.LayoutParams(-1, dp(thumbnailHeight)).apply {
                 setMargins(dp(12), dp(5), dp(12), 0)
             }
         )
@@ -480,55 +376,39 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
             setTextColor(white)
             typeface = Typeface.DEFAULT_BOLD
-            background = rounded(Color.rgb(48, 89, 150), 30)
+            background = rounded(Color.rgb(36, 91, 160), 30)
         }
-
-        info.addView(logo, LinearLayout.LayoutParams(dp(36), dp(36)))
+        info.addView(logo, LinearLayout.LayoutParams(dp(38), dp(38)))
 
         val details = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(10), 0, dp(5), 0)
         }
-
         details.addView(makeText(item.title, 14f, white, true))
-        details.addView(
-            makeText("CodeWithGG  •  ${item.category}", 11f, muted, false)
-        )
-
+        details.addView(makeText("CodeWithGG  •  ${item.category}", 11f, muted, false))
         info.addView(details, LinearLayout.LayoutParams(0, -2, 1f))
 
         val bookmark = TextView(this).apply {
             text = if (isSaved(item)) "★" else "☆"
-            textSize = 23f
+            textSize = 24f
             setTextColor(if (isSaved(item)) Color.YELLOW else muted)
             gravity = Gravity.CENTER
             setPadding(dp(8), dp(5), dp(4), dp(5))
-
             setOnClickListener {
                 toggleSave(item)
                 showPage(currentPage)
             }
         }
-
         info.addView(bookmark)
         card.addView(info)
+
         target.addView(card)
     }
 
     private fun coursesPage() {
         addTopBar()
         sectionTitle("Explore all courses")
-
-        courseListContainer = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-        }
-
-        content.addView(courseListContainer)
-
-        playlists.forEach {
-            addCourseCard(it, courseListContainer)
-        }
-
+        playlists.forEach { addCourseCard(it) }
         addBottomSpace()
     }
 
@@ -551,34 +431,28 @@ class MainActivity : Activity() {
                 gravity = Gravity.CENTER
                 background = rounded(chipColor, 12)
             }
-
-            card.addView(icon, LinearLayout.LayoutParams(dp(58), dp(58)))
+            card.addView(icon, LinearLayout.LayoutParams(dp(60), dp(60)))
 
             val details = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(dp(12), 0, dp(5), 0)
             }
-
             details.addView(makeText(item.title, 15f, white, true))
             details.addView(makeText(item.description, 11f, muted, false))
-            details.addView(makeText("Open tutorial  →", 12f, cyan, true))
-
+            details.addView(makeText("Open tutorial  →", 12f, accent, true))
             card.addView(details, LinearLayout.LayoutParams(0, -2, 1f))
 
             content.addView(card, margins(-1, -2, 12, 5, 12, 10))
         }
-
         addBottomSpace()
     }
 
     private fun learningPage() {
         addTopBar()
         sectionTitle("My Learning")
-
         sectionTitle("Saved courses")
 
         val saved = playlists.filter { isSaved(it) }
-
         if (saved.isEmpty()) {
             emptyMessage("No saved courses yet.")
         } else {
@@ -586,17 +460,12 @@ class MainActivity : Activity() {
         }
 
         sectionTitle("Recently started")
-
-        val started = playlists.filter {
-            startedIds().contains(it.playlistId)
-        }
-
+        val started = playlists.filter { startedIds().contains(it.playlistId) }
         if (started.isEmpty()) {
             emptyMessage("Open a course to see it here.")
         } else {
             started.forEach { addCourseCard(it) }
         }
-
         addBottomSpace()
     }
 
@@ -615,12 +484,11 @@ class MainActivity : Activity() {
             scaleType = ImageView.ScaleType.FIT_CENTER
             contentDescription = "Official CodeWithGG logo"
         }
+        profile.addView(logo, LinearLayout.LayoutParams(dp(120), dp(100)))
+        profile.addView(makeText("CodeWithGG", 23f, white, true))
+        profile.addView(makeText("LEARN  •  PRACTICE  •  BUILD", 12f, accent, true))
 
-        profile.addView(logo, LinearLayout.LayoutParams(dp(110), dp(90)))
-        profile.addView(makeText("CodeWithGG", 22f, white, true))
-        profile.addView(makeText("LEARN • PRACTICE • BUILD", 11f, cyan, true))
-
-        content.addView(profile, margins(-1, -2, 14, 8, 14, 18))
+        content.addView(profile, margins(-1, -2, 14, 10, 14, 18))
 
         sectionTitle("Your learning profile")
         addInfo("Platform", "CodeWithGG Learning")
@@ -637,13 +505,10 @@ class MainActivity : Activity() {
             setTextColor(white)
             background = rounded(Color.rgb(35, 100, 75), 12)
             setOnClickListener {
-                startActivity(
-                    Intent(Intent.ACTION_DIAL, Uri.parse("tel:+917709373709"))
-                )
+                startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:+917709373709")))
             }
         }
-
-        content.addView(phone, margins(-1, dp(48), 14, 4, 14, 10))
+        content.addView(phone, margins(-1, dp(50), 14, 4, 14, 10))
 
         val share = Button(this).apply {
             text = "Share CodeWithGG"
@@ -659,8 +524,7 @@ class MainActivity : Activity() {
                 startActivity(Intent.createChooser(intent, "Share app"))
             }
         }
-
-        content.addView(share, margins(-1, dp(48), 14, 2, 14, 15))
+        content.addView(share, margins(-1, dp(50), 14, 2, 14, 15))
         addBottomSpace()
     }
 
@@ -670,7 +534,6 @@ class MainActivity : Activity() {
             setPadding(dp(14), dp(10), dp(14), dp(10))
             background = rounded(cardColor, 12)
         }
-
         box.addView(makeText(title, 11f, muted, false))
         box.addView(makeText(value, 14f, white, true))
         content.addView(box, margins(-1, -2, 14, 3, 14, 7))
@@ -716,7 +579,7 @@ class MainActivity : Activity() {
             "Home" to "⌂",
             "Shorts" to "▣",
             "Learning" to "▤",
-            "You" to "☺"
+            "You" to "●"
         )
 
         tabs.forEach { (name, symbol) ->
@@ -729,21 +592,19 @@ class MainActivity : Activity() {
             tab.addView(
                 makeText(
                     symbol,
-                    20f,
-                    if (currentPage == name) accent else muted,
+                    25f,
+                    if (currentPage == name) red else muted,
                     true
                 )
             )
-
             tab.addView(
                 makeText(
                     name,
-                    10f,
+                    12f,
                     if (currentPage == name) white else muted,
-                    false
+                    true
                 )
             )
-
             bottom.addView(tab, LinearLayout.LayoutParams(0, -1, 1f))
         }
     }
@@ -753,10 +614,24 @@ class MainActivity : Activity() {
     }
 
     private fun sectionTitleInto(target: LinearLayout, title: String) {
-        target.addView(
-            makeText(title, 18f, white, true),
-            margins(-1, -2, 15, 10, 12, 8)
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+
+        val marker = View(this).apply {
+            background = rounded(red, 4)
+        }
+        row.addView(marker, LinearLayout.LayoutParams(dp(5), dp(27)))
+
+        row.addView(
+            makeText(title, 19f, white, true),
+            LinearLayout.LayoutParams(-2, -2).apply {
+                marginStart = dp(10)
+            }
         )
+
+        target.addView(row, margins(-1, -2, 16, 12, 12, 9))
     }
 
     private fun emptyMessage(message: String) {
@@ -767,7 +642,7 @@ class MainActivity : Activity() {
     }
 
     private fun addBottomSpace() {
-        content.addView(View(this), LinearLayout.LayoutParams(1, dp(18)))
+        content.addView(View(this), LinearLayout.LayoutParams(1, dp(20)))
     }
 
     private fun makeText(
