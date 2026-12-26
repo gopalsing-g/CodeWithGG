@@ -7,6 +7,7 @@ import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.net.Uri
 import android.os.Bundle
 import android.text.SpannableString
 import android.text.Spanned
@@ -26,24 +27,32 @@ class LearningActivity : Activity() {
     private val blue = Color.rgb(65, 135, 255)
     private val white = Color.WHITE
     private val muted = Color.rgb(170, 178, 205)
-    private val green = Color.rgb(60, 210, 145)
-    private val red = Color.rgb(255, 100, 115)
+    private val green = Color.rgb(65, 210, 145)
+    private val red = Color.rgb(255, 90, 105)
 
-    private lateinit var course: String
-    private lateinit var topic: String
+    private var course = "Python"
+    private var topic = "Introduction"
     private var lessonIndex = 0
     private var lessonCount = 1
     private var youtubeUrl = ""
 
     private lateinit var content: LinearLayout
-    private lateinit var bookmarkButton: TextView
     private lateinit var progressText: TextView
     private lateinit var progressBar: View
-    private lateinit var quizFeedback: TextView
+    private lateinit var bookmarkButton: TextView
+    private lateinit var feedback: TextView
 
-    private val prefs by lazy {
+    private val preferences by lazy {
         getSharedPreferences("codewithgg_learning", MODE_PRIVATE)
     }
+
+    private val lessonKey: String
+        get() = "$course::$topic"
+
+    private val completedKey: String
+        get() = "completed_$course"
+
+    private val bookmarkKey = "bookmarks"
 
     private data class Quiz(
         val question: String,
@@ -52,10 +61,17 @@ class LearningActivity : Activity() {
         val explanation: String
     )
 
+    private data class Example(
+        val description: String,
+        val code: String,
+        val output: String,
+        val quiz: Quiz
+    )
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        course = intent.getStringExtra("course_title") ?: "Programming"
+        course = intent.getStringExtra("course_title") ?: "Python"
         topic = intent.getStringExtra("lesson_topic") ?: "Introduction"
         lessonIndex = intent.getIntExtra("lesson_index", 0)
         lessonCount = intent.getIntExtra("lesson_count", 1)
@@ -64,13 +80,14 @@ class LearningActivity : Activity() {
         window.statusBarColor = bg
         window.navigationBarColor = bg
 
-        buildScreen()
+        createScreen()
     }
 
-    private fun dp(value: Int): Int =
-        (value * resources.displayMetrics.density).toInt()
+    private fun dp(value: Int): Int {
+        return (value * resources.displayMetrics.density).toInt()
+    }
 
-    private fun background(
+    private fun rounded(
         color: Int,
         radius: Int,
         stroke: Int = Color.TRANSPARENT
@@ -84,9 +101,18 @@ class LearningActivity : Activity() {
         }
     }
 
+    private fun gradient(first: Int, second: Int, radius: Int): GradientDrawable {
+        return GradientDrawable(
+            GradientDrawable.Orientation.TL_BR,
+            intArrayOf(first, second)
+        ).apply {
+            cornerRadius = dp(radius).toFloat()
+        }
+    }
+
     private fun text(
         value: String,
-        size: Float,
+        size: Float = 14f,
         color: Int = white,
         bold: Boolean = false
     ): TextView {
@@ -98,75 +124,34 @@ class LearningActivity : Activity() {
         }
     }
 
-    private fun button(value: String): TextView {
+    private fun button(
+        value: String,
+        color1: Int = purple,
+        color2: Int = blue
+    ): TextView {
         return text(value, 14f, white, true).apply {
             gravity = Gravity.CENTER
             setPadding(dp(12), dp(13), dp(12), dp(13))
-            background = GradientDrawable(
-                GradientDrawable.Orientation.LEFT_RIGHT,
-                intArrayOf(purple, blue)
-            ).apply {
-                cornerRadius = dp(13).toFloat()
-            }
+            background = gradient(color1, color2, 14)
             isClickable = true
             isFocusable = true
         }
     }
 
-    private fun addSpace(parent: LinearLayout, height: Int = 12) {
+    private fun addGap(parent: LinearLayout, height: Int) {
         parent.addView(
             View(this),
             LinearLayout.LayoutParams(1, dp(height))
         )
     }
 
-    private fun addHeading(title: String, subtitle: String = "") {
-        content.addView(text(title, 19f, white, true))
-        if (subtitle.isNotBlank()) {
-            val sub = text(subtitle, 12f, muted)
-            sub.setPadding(0, dp(4), 0, 0)
-            content.addView(sub)
-        }
-        addSpace(content, 10)
+    private fun addHeading(value: String) {
+        content.addView(text(value, 19f, white, true))
+        addGap(content, 10)
     }
 
-    private fun addPanel(
-        title: String,
-        body: String,
-        bodyColor: Int = white
-    ) {
-        val panel = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(15), dp(14), dp(15), dp(14))
-            background = background(card, 16, Color.rgb(65, 70, 125))
-        }
+    private fun createScreen() {
 
-        panel.addView(text(title, 12f, purple, true))
-        addSpace(panel, 8)
-        panel.addView(text(body, 14f, bodyColor))
-
-        content.addView(panel)
-        addSpace(content, 13)
-    }
-
-    private fun lessonKey(): String =
-        "$course::$lessonIndex::$topic"
-
-    private fun completedLessons(): MutableSet<String> {
-        return (prefs.getStringSet("completed", emptySet())
-            ?: emptySet()).toMutableSet()
-    }
-
-    private fun bookmarkedLessons(): MutableSet<String> {
-        return (prefs.getStringSet("bookmarks", emptySet())
-            ?: emptySet()).toMutableSet()
-    }
-
-    private fun saveSet(name: String, values: Set<String>) {
-        prefs.edit().putStringSet(name, values.toSet()).apply()
-    }
-
-    private fun buildScreen() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(bg)
@@ -179,25 +164,31 @@ class LearningActivity : Activity() {
             setBackgroundColor(Color.rgb(17, 21, 43))
         }
 
-        val back = text("‹", 32f, purple, true).apply {
-            setPadding(0, 0, dp(16), 0)
-            setOnClickListener { finish() }
+        val back = text("‹", 34f, purple, true)
+        back.gravity = Gravity.CENTER
+        back.setOnClickListener { finish() }
+
+        toolbar.addView(back, LinearLayout.LayoutParams(dp(40), dp(45)))
+
+        val titleBox = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
         }
 
-        toolbar.addView(back)
+        titleBox.addView(text("CODEWITHGG ACADEMY", 15f, white, true))
+        titleBox.addView(text("INTERACTIVE LEARNING", 10f, purple, true))
+
         toolbar.addView(
-            text("CODEWITHGG LEARNING", 16f, white, true),
+            titleBox,
             LinearLayout.LayoutParams(0, -2, 1f)
         )
 
-        bookmarkButton = text("☆", 27f, purple, true).apply {
-            gravity = Gravity.CENTER
-            setPadding(dp(8), 0, dp(5), 0)
-            setOnClickListener { toggleBookmark() }
-        }
-        toolbar.addView(bookmarkButton)
+        val saved = text("★", 25f, purple, true)
+        saved.gravity = Gravity.CENTER
+        saved.setOnClickListener { showSavedLessons() }
 
-        root.addView(toolbar, LinearLayout.LayoutParams(-1, dp(58)))
+        toolbar.addView(saved, LinearLayout.LayoutParams(dp(42), dp(45)))
+
+        root.addView(toolbar, LinearLayout.LayoutParams(-1, dp(65)))
 
         val scroll = ScrollView(this).apply {
             isFillViewport = true
@@ -213,154 +204,497 @@ class LearningActivity : Activity() {
 
         setContentView(root)
 
-        content.addView(
-            text("$course  •  LESSON ${lessonIndex + 1}", 12f, purple, true)
-        )
-        addSpace(content, 7)
-
-        content.addView(text(topic, 25f, white, true))
-        addSpace(content, 6)
-
-        content.addView(
-            text("Understand the concept, study the example and test yourself.",
-                13f, muted)
-        )
-        addSpace(content, 18)
-
-        addProgressSection()
-        addSpace(content, 20)
-
-        addHeading("📘  LESSON OVERVIEW")
-        addPanel(
-            "WHAT YOU WILL LEARN",
-            "In this lesson, you will understand $topic in $course, " +
-                "study a practical example and answer a short quiz."
-        )
-
-        addHeading("💻  CODE EXAMPLE", "Syntax-coloured sample code")
-        val sample = getCodeSample()
-        addCodePanel(sample.first)
-
-        addHeading("▶  EXPECTED OUTPUT")
-        addPanel("OUTPUT", sample.second, green)
-
-        addHeading("🧠  TEST YOUR KNOWLEDGE", "Choose the correct answer")
-        addQuiz()
-
-        if (youtubeUrl.isNotBlank()) {
-            addSpace(content, 5)
-            val videoButton = button("▶  WATCH COURSE VIDEOS")
-            content.addView(videoButton, LinearLayout.LayoutParams(-1, dp(48)))
-            videoButton.setOnClickListener {
-                val videoIntent = Intent(this, VideoPlayerActivity::class.java)
-                videoIntent.putExtra("playlist_title", course)
-                videoIntent.putExtra("playlist_url", youtubeUrl)
-                startActivity(videoIntent)
-            }
-        }
-
-        addSpace(content, 18)
-        val savedButton = button("☆  VIEW SAVED LESSONS")
-        content.addView(savedButton, LinearLayout.LayoutParams(-1, dp(48)))
-        savedButton.setOnClickListener { showSavedLessons() }
-
-        updateBookmarkIcon()
+        buildLesson()
     }
 
-    private fun addProgressSection() {
-        val completed = completedLessons()
-            .count { it.startsWith("$course::") }
+    private fun buildLesson() {
+
+        val hero = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(20), dp(18), dp(20))
+            background = gradient(
+                Color.rgb(55, 36, 115),
+                Color.rgb(20, 55, 105),
+                20
+            )
+        }
+
+        hero.addView(text("📚  $course", 22f, white, true))
+        addGap(hero, 7)
+        hero.addView(text(topic, 17f, Color.rgb(225, 225, 255), true))
+        addGap(hero, 12)
+
+        hero.addView(
+            text(
+                "LESSON ${lessonIndex + 1} OF $lessonCount",
+                11f,
+                Color.rgb(220, 210, 255),
+                true
+            )
+        )
+
+        content.addView(hero)
+
+        addGap(content, 17)
+        addHeading("📊 Your Learning Progress")
+
+        val completed = preferences.getStringSet(
+            completedKey,
+            emptySet()
+        ) ?: emptySet()
 
         val percent = if (lessonCount > 0) {
-            (completed * 100 / lessonCount).coerceIn(0, 100)
+            (completed.size * 100 / lessonCount).coerceAtMost(100)
         } else 0
 
-        progressText = text(
-            "COURSE PROGRESS     $percent%  ($completed/$lessonCount)",
-            12f, green, true
-        )
+        progressText = text("$percent% completed", 13f, green, true)
         content.addView(progressText)
-        addSpace(content, 8)
+
+        addGap(content, 8)
 
         val track = LinearLayout(this).apply {
-            background = background(Color.rgb(40, 45, 70), 10)
-            clipToOutline = true
+            background = rounded(Color.rgb(42, 47, 75), 10)
         }
 
         progressBar = View(this).apply {
-            background = GradientDrawable(
-                GradientDrawable.Orientation.LEFT_RIGHT,
-                intArrayOf(purple, blue)
-            ).apply {
-                cornerRadius = dp(10).toFloat()
-            }
+            background = gradient(green, blue, 10)
         }
 
         track.addView(
             progressBar,
-            LinearLayout.LayoutParams(0, dp(9))
+            LinearLayout.LayoutParams(
+                0,
+                dp(9),
+                (percent.coerceAtLeast(0).coerceAtMost(100) / 100f)
+            )
         )
-        content.addView(track, LinearLayout.LayoutParams(-1, dp(9)))
 
-        track.post {
-            val width = track.width * percent / 100
-            val params = progressBar.layoutParams
-            params.width = width
-            progressBar.layoutParams = params
+        if (percent < 100) {
+            track.addView(
+                View(this),
+                LinearLayout.LayoutParams(
+                    0,
+                    dp(9),
+                    ((100 - percent) / 100f).coerceAtLeast(0.01f)
+                )
+            )
         }
-    }
 
-    private fun addCodePanel(code: String) {
-        val panel = LinearLayout(this).apply {
+        content.addView(
+            track,
+            LinearLayout.LayoutParams(-1, dp(9))
+        )
+
+        addGap(content, 17)
+
+        val actionRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+        }
+
+        bookmarkButton = button("☆  Bookmark")
+        val saved = isBookmarked()
+
+        bookmarkButton.text = if (saved) "★  Saved" else "☆  Bookmark"
+
+        bookmarkButton.setOnClickListener {
+            toggleBookmark()
+        }
+
+        actionRow.addView(
+            bookmarkButton,
+            LinearLayout.LayoutParams(0, dp(47), 1f)
+        )
+
+        val savedButton = button(
+            "★  My Saved Lessons",
+            Color.rgb(75, 50, 135),
+            Color.rgb(45, 65, 135)
+        )
+
+        val savedParams = LinearLayout.LayoutParams(0, dp(47), 1f)
+        savedParams.setMargins(dp(8), 0, 0, 0)
+
+        actionRow.addView(savedButton, savedParams)
+        savedButton.setOnClickListener { showSavedLessons() }
+
+        content.addView(actionRow)
+
+        addGap(content, 22)
+
+        val example = getExample()
+
+        addHeading("📖 Lesson Explanation")
+
+        val explanation = text(
+            example.description,
+            14f,
+            muted
+        )
+        explanation.setLineSpacing(dp(5).toFloat(), 1f)
+        content.addView(explanation)
+
+        addGap(content, 20)
+        addHeading("💻 Code Example")
+
+        val codeCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(14), dp(14), dp(14), dp(14))
-            background = background(Color.rgb(12, 17, 35), 15,
-                Color.rgb(65, 70, 125))
+            setPadding(dp(14), dp(15), dp(14), dp(15))
+            background = rounded(Color.rgb(13, 18, 37), 15)
         }
 
-        panel.addView(text("●  ●  ●     CODEWITHGG EDITOR", 10f, muted, true))
-        addSpace(panel, 12)
+        codeCard.addView(text("● ● ●     CODE EDITOR", 11f, purple, true))
+        addGap(codeCard, 12)
 
         val codeView = TextView(this).apply {
-            text = highlight(code)
+            text = highlightCode(example.code)
             textSize = 13f
             typeface = Typeface.MONOSPACE
             setTextColor(Color.rgb(220, 225, 245))
             setTextIsSelectable(true)
-            setPadding(dp(4), dp(4), dp(4), dp(4))
+            setLineSpacing(dp(5).toFloat(), 1f)
         }
 
-        panel.addView(codeView)
-        content.addView(panel)
-        addSpace(content, 14)
-    }
+        codeCard.addView(codeView)
+        content.addView(codeCard)
 
-    private fun highlight(code: String): SpannableString {
-        val result = SpannableString(code)
+        addGap(content, 18)
+        addHeading("▶ Expected Output")
 
-        val rules = listOf(
-            Pair(
-                Regex("\\b(def|return|if|else|elif|for|while|in|import|from|class|print|let|const|var|function|fun|val|SELECT|FROM|WHERE|new|public|static|void|int|string)\\b"),
-                Color.rgb(190, 145, 255)
-            ),
-            Pair(
-                Regex("\"[^\"]*\"|'[^']*'"),
-                Color.rgb(120, 220, 160)
-            ),
-            Pair(
-                Regex("\\b[0-9]+\\b"),
-                Color.rgb(255, 190, 110)
-            ),
-            Pair(
-                Regex("#.*|//.*"),
-                Color.rgb(125, 145, 170)
+        val outputCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(15), dp(15), dp(15), dp(15))
+            background = rounded(Color.rgb(13, 35, 33), 14)
+        }
+
+        outputCard.addView(text("OUTPUT", 11f, green, true))
+        addGap(outputCard, 9)
+
+        val outputText = text(example.output, 14f, green)
+        outputText.typeface = Typeface.MONOSPACE
+        outputCard.addView(outputText)
+
+        content.addView(outputCard)
+
+        addGap(content, 23)
+        addHeading("🧠 Test Your Knowledge")
+
+        val quizCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(15), dp(16), dp(15), dp(16))
+            background = rounded(card, 17, Color.rgb(75, 80, 140))
+        }
+
+        quizCard.addView(text(example.quiz.question, 16f, white, true))
+        addGap(quizCard, 14)
+
+        feedback = text("", 13f, muted)
+        feedback.setPadding(0, dp(8), 0, dp(8))
+
+        var answered = false
+
+        example.quiz.options.forEachIndexed { index, option ->
+
+            val optionButton = text(
+                "${'A' + index}.   $option",
+                14f,
+                white,
+                true
             )
+
+            optionButton.setPadding(dp(13), dp(15), dp(13), dp(15))
+            optionButton.background = rounded(
+                Color.rgb(31, 38, 70),
+                12,
+                Color.rgb(65, 75, 130)
+            )
+
+            val params = LinearLayout.LayoutParams(-1, -2)
+            params.setMargins(0, 0, 0, dp(9))
+            quizCard.addView(optionButton, params)
+
+            optionButton.setOnClickListener {
+
+                if (answered) return@setOnClickListener
+
+                answered = true
+
+                if (index == example.quiz.answer) {
+
+                    optionButton.background = rounded(
+                        Color.rgb(20, 90, 65),
+                        12,
+                        green
+                    )
+
+                    feedback.text =
+                        "✓ Correct answer! ${example.quiz.explanation}"
+
+                    feedback.setTextColor(green)
+
+                    markCompleted()
+
+                } else {
+
+                    optionButton.background = rounded(
+                        Color.rgb(100, 30, 45),
+                        12,
+                        red
+                    )
+
+                    feedback.text =
+                        "✗ Incorrect. ${example.quiz.explanation}"
+
+                    feedback.setTextColor(red)
+
+                    val correctOption = quizCard.getChildAt(
+                        example.quiz.answer + 1
+                    ) as? TextView
+
+                    correctOption?.background = rounded(
+                        Color.rgb(20, 90, 65),
+                        12,
+                        green
+                    )
+                }
+
+                optionButton.isEnabled = false
+            }
+        }
+
+        quizCard.addView(feedback)
+        content.addView(quizCard)
+
+        addGap(content, 20)
+
+        if (youtubeUrl.isNotBlank()) {
+            val videoButton = button("▶  WATCH COURSE VIDEOS")
+
+            content.addView(
+                videoButton,
+                LinearLayout.LayoutParams(-1, dp(50))
+            )
+
+            videoButton.setOnClickListener {
+                val videoIntent = Intent(
+                    this,
+                    VideoPlayerActivity::class.java
+                )
+
+                videoIntent.putExtra("playlist_title", course)
+                videoIntent.putExtra("playlist_url", youtubeUrl)
+                startActivity(videoIntent)
+            }
+
+            addGap(content, 12)
+        }
+
+        val backButton = button(
+            "←  BACK TO COURSE",
+            Color.rgb(55, 60, 95),
+            Color.rgb(38, 45, 75)
         )
 
-        rules.forEach { rule ->
-            rule.first.findAll(code).forEach { match ->
+        content.addView(
+            backButton,
+            LinearLayout.LayoutParams(-1, dp(48))
+        )
+
+        backButton.setOnClickListener { finish() }
+    }
+
+    private fun getExample(): Example {
+
+        val quiz = when (course.lowercase()) {
+
+            "python" -> Quiz(
+                "Which keyword is used to define a function in Python?",
+                listOf("function", "def", "fun", "define"),
+                1,
+                "Python uses the def keyword to define functions."
+            )
+
+            "java" -> Quiz(
+                "Which keyword creates a new object in Java?",
+                listOf("class", "static", "new", "void"),
+                2,
+                "The new keyword creates an object."
+            )
+
+            "sql", "mysql" -> Quiz(
+                "Which command retrieves records from a database table?",
+                listOf("INSERT", "UPDATE", "SELECT", "DELETE"),
+                2,
+                "SELECT retrieves records from database tables."
+            )
+
+            "html" -> Quiz(
+                "Which HTML tag creates a hyperlink?",
+                listOf("<p>", "<a>", "<h1>", "<img>"),
+                1,
+                "The anchor tag creates hyperlinks."
+            )
+
+            "css" -> Quiz(
+                "Which CSS property changes text color?",
+                listOf("background", "font-size", "color", "margin"),
+                2,
+                "The color property controls text color."
+            )
+
+            "javascript" -> Quiz(
+                "Which keyword declares a block-scoped variable?",
+                listOf("var", "let", "define", "int"),
+                1,
+                "let declares a block-scoped variable."
+            )
+
+            else -> Quiz(
+                "Which option best describes $topic?",
+                listOf(
+                    "A programming concept",
+                    "A computer monitor",
+                    "A keyboard key",
+                    "A printer"
+                ),
+                0,
+                "$topic is part of the ${course} learning curriculum."
+            )
+        }
+
+        val code = when (course.lowercase()) {
+
+            "python" -> """
+# Python example
+name = "CodeWithGG"
+print("Welcome", name)
+            """.trimIndent()
+
+            "java" -> """
+// Java example
+public class Main {
+    public static void main(String[] args) {
+        System.out.println("Hello CodeWithGG");
+    }
+}
+            """.trimIndent()
+
+            "sql", "mysql" -> """
+-- SQL example
+SELECT *
+FROM students;
+            """.trimIndent()
+
+            "html" -> """
+<!DOCTYPE html>
+<html>
+<body>
+    <h1>CodeWithGG</h1>
+    <p>Learn. Build. Grow.</p>
+</body>
+</html>
+            """.trimIndent()
+
+            "css" -> """
+/* CSS example */
+h1 {
+    color: purple;
+    font-size: 28px;
+}
+            """.trimIndent()
+
+            "javascript" -> """
+// JavaScript example
+let name = "CodeWithGG";
+console.log("Welcome " + name);
+            """.trimIndent()
+
+            "kotlin" -> """
+// Kotlin example
+fun main() {
+    val name = "CodeWithGG"
+    println(name)
+}
+            """.trimIndent()
+
+            else -> """
+// $course example
+// Topic: $topic
+
+print("Welcome to CodeWithGG")
+            """.trimIndent()
+        }
+
+        val output = when (course.lowercase()) {
+
+            "python" -> """
+Welcome CodeWithGG
+            """.trimIndent()
+
+            "java" -> """
+Hello CodeWithGG
+            """.trimIndent()
+
+            "sql", "mysql" -> """
+Displays all records
+from the students table.
+            """.trimIndent()
+
+            "html" -> """
+CodeWithGG
+Learn. Build. Grow.
+            """.trimIndent()
+
+            "css" -> """
+Heading displayed
+in purple color.
+            """.trimIndent()
+
+            "javascript" -> """
+Welcome CodeWithGG
+            """.trimIndent()
+
+            "kotlin" -> """
+CodeWithGG
+            """.trimIndent()
+
+            else -> """
+Welcome to CodeWithGG
+            """.trimIndent()
+        }
+
+        val description =
+            "In this lesson, you will learn about $topic in $course. " +
+            "Understand the concept, study the example, observe the expected output, " +
+            "and answer the quiz to test your knowledge."
+
+        return Example(description, code, output, quiz)
+    }
+
+    private fun highlightCode(source: String): SpannableString {
+
+        val result = SpannableString(source)
+
+        val keywordColor = Color.rgb(195, 140, 255)
+        val stringColor = Color.rgb(120, 220, 160)
+        val commentColor = Color.rgb(120, 140, 165)
+        val numberColor = Color.rgb(255, 190, 110)
+
+        val keywords = listOf(
+            "def", "class", "return", "if", "else",
+            "for", "while", "import", "from", "print",
+            "public", "static", "void", "new",
+            "let", "const", "var", "fun", "val",
+            "SELECT", "FROM", "WHERE"
+        )
+
+        for (keyword in keywords) {
+
+            val regex = Regex("\\b${Regex.escape(keyword)}\\b")
+
+            regex.findAll(source).forEach { match ->
+
                 result.setSpan(
-                    ForegroundColorSpan(rule.second),
+                    ForegroundColorSpan(keywordColor),
                     match.range.first,
                     match.range.last + 1,
                     Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
@@ -368,272 +702,135 @@ class LearningActivity : Activity() {
             }
         }
 
+        Regex("\"[^\"]*\"|'[^']*'").findAll(source).forEach {
+
+            result.setSpan(
+                ForegroundColorSpan(stringColor),
+                it.range.first,
+                it.range.last + 1,
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
+        }
+
+        Regex("#[^\\n]*|//[^\\n]*|--[^\\n]*").findAll(source).forEach {
+
+            result.setSpan(
+                ForegroundColorSpan(commentColor),
+                it.range.first,
+                it.range.last + 1,
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
+        }
+
+        Regex("\\b\\d+\\b").findAll(source).forEach {
+
+            result.setSpan(
+                ForegroundColorSpan(numberColor),
+                it.range.first,
+                it.range.last + 1,
+                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+            )
+        }
+
         return result
     }
 
-    private fun getCodeSample(): Pair<String, String> {
-        return when (course.lowercase()) {
-            "python" -> Pair(
-                "name = \"CodeWithGG\"\n" +
-                    "print(\"Welcome to\", name)\n" +
-                    "a = 10\nb = 20\nprint(a + b)",
-                "Welcome to CodeWithGG\n30"
-            )
+    private fun isBookmarked(): Boolean {
+        val saved = preferences.getStringSet(
+            bookmarkKey,
+            emptySet()
+        ) ?: emptySet()
 
-            "java" -> Pair(
-                "public class Main {\n" +
-                    "  public static void main(String[] args) {\n" +
-                    "    System.out.println(\"Hello CodeWithGG\");\n" +
-                    "  }\n}",
-                "Hello CodeWithGG"
-            )
-
-            "sql", "mysql" -> Pair(
-                "SELECT name, marks\nFROM students\nWHERE marks > 80;",
-                "name       marks\nAmit       90\nNeha       85"
-            )
-
-            "html" -> Pair(
-                "<h1>Hello CodeWithGG</h1>\n" +
-                    "<p>Learn. Build. Grow.</p>",
-                "A heading: Hello CodeWithGG\nA paragraph: Learn. Build. Grow."
-            )
-
-            "css" -> Pair(
-                "h1 {\n  color: purple;\n  font-size: 28px;\n}",
-                "The h1 heading appears purple at 28px."
-            )
-
-            "javascript" -> Pair(
-                "let name = \"CodeWithGG\";\n" +
-                    "console.log(\"Welcome \" + name);",
-                "Welcome CodeWithGG"
-            )
-
-            "kotlin" -> Pair(
-                "fun main() {\n" +
-                    "    val name = \"CodeWithGG\"\n" +
-                    "    println(\"Welcome $name\")\n}",
-                "Welcome CodeWithGG"
-            )
-
-            else -> Pair(
-                "// $course - $topic\n" +
-                    "START\n" +
-                    "    DISPLAY \"Hello CodeWithGG\"\n" +
-                    "END",
-                "Hello CodeWithGG"
-            )
-        }
-    }
-
-    private fun getQuiz(): Quiz {
-        return when (course.lowercase()) {
-            "python" -> Quiz(
-                "Which keyword defines a function in Python?",
-                listOf("function", "def", "fun", "method"),
-                1,
-                "Python uses the def keyword to define a function."
-            )
-
-            "java" -> Quiz(
-                "Which keyword creates an object in Java?",
-                listOf("class", "static", "new", "this"),
-                2,
-                "The new keyword creates an object."
-            )
-
-            "sql", "mysql" -> Quiz(
-                "Which SQL command retrieves records?",
-                listOf("INSERT", "UPDATE", "SELECT", "DELETE"),
-                2,
-                "SELECT retrieves data from a database table."
-            )
-
-            "html" -> Quiz(
-                "Which HTML tag creates a hyperlink?",
-                listOf("<link>", "<a>", "<p>", "<img>"),
-                1,
-                "The a tag creates a hyperlink using the href attribute."
-            )
-
-            "css" -> Quiz(
-                "Which CSS property changes text colour?",
-                listOf("font-size", "background", "color", "margin"),
-                2,
-                "The color property changes text colour."
-            )
-
-            "javascript" -> Quiz(
-                "Which keyword declares a block-scoped variable?",
-                listOf("var", "let", "define", "int"),
-                1,
-                "let declares a block-scoped variable in JavaScript."
-            )
-
-            "kotlin" -> Quiz(
-                "Which keyword declares an immutable variable?",
-                listOf("var", "let", "val", "const"),
-                2,
-                "val declares a read-only reference in Kotlin."
-            )
-
-            else -> Quiz(
-                "What is the main purpose of $topic in $course?",
-                listOf(
-                    "To understand the concept",
-                    "To shut down a computer",
-                    "To delete the application",
-                    "None of these"
-                ),
-                0,
-                "$topic is an important concept in $course."
-            )
-        }
-    }
-
-    private fun addQuiz() {
-        val quiz = getQuiz()
-
-        content.addView(text(quiz.question, 16f, white, true))
-        addSpace(content, 12)
-
-        quizFeedback = text("", 13f, green, true)
-        quizFeedback.setPadding(dp(10), dp(10), dp(10), dp(10))
-
-        quiz.options.forEachIndexed { index, option ->
-            val optionButton = text(
-                "${'A' + index}.   $option",
-                14f, white, true
-            ).apply {
-                setPadding(dp(14), dp(15), dp(14), dp(15))
-                background = background(card, 13, Color.rgb(65, 70, 125))
-                isClickable = true
-                isFocusable = true
-            }
-
-            val params = LinearLayout.LayoutParams(-1, -2)
-            params.setMargins(0, 0, 0, dp(9))
-            content.addView(optionButton, params)
-
-            optionButton.setOnClickListener {
-                if (prefs.getBoolean("quiz_${lessonKey()}", false)) {
-                    Toast.makeText(
-                        this,
-                        "You have already completed this quiz.",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                    return@setOnClickListener
-                }
-
-                val correct = index == quiz.answer
-
-                if (correct) {
-                    optionButton.background = background(green, 13)
-                    optionButton.setTextColor(Color.BLACK)
-
-                    prefs.edit()
-                        .putBoolean("quiz_${lessonKey()}", true)
-                        .apply()
-
-                    val completed = completedLessons()
-                    completed.add(lessonKey())
-                    saveSet("completed", completed)
-
-                    quizFeedback.text =
-                        "✓ Correct answer!\n${quiz.explanation}"
-                    quizFeedback.setTextColor(green)
-                    refreshProgress()
-                } else {
-                    optionButton.background = background(red, 13)
-                    quizFeedback.text =
-                        "✕ Not quite. Try again!\n${quiz.explanation}"
-                    quizFeedback.setTextColor(red)
-                }
-
-                quizFeedback.visibility = View.VISIBLE
-            }
-        }
-
-        quizFeedback.visibility = View.GONE
-        content.addView(quizFeedback)
-    }
-
-    private fun refreshProgress() {
-        val completed = completedLessons()
-            .count { it.startsWith("$course::") }
-
-        val percent = if (lessonCount > 0) {
-            (completed * 100 / lessonCount).coerceIn(0, 100)
-        } else 0
-
-        progressText.text =
-            "COURSE PROGRESS     $percent%  ($completed/$lessonCount)"
-
-        val track = progressBar.parent as? View
-        track?.post {
-            val width = track.width * percent / 100
-            val params = progressBar.layoutParams
-            params.width = width
-            progressBar.layoutParams = params
-        }
+        return saved.contains(lessonKey)
     }
 
     private fun toggleBookmark() {
-        val saved = bookmarkedLessons()
-        val key = lessonKey()
 
-        if (saved.contains(key)) {
-            saved.remove(key)
+        val saved = preferences.getStringSet(
+            bookmarkKey,
+            emptySet()
+        )?.toMutableSet() ?: mutableSetOf()
+
+        if (saved.contains(lessonKey)) {
+            saved.remove(lessonKey)
             Toast.makeText(this, "Bookmark removed", Toast.LENGTH_SHORT).show()
         } else {
-            saved.add(key)
-            Toast.makeText(this, "Lesson bookmarked", Toast.LENGTH_SHORT).show()
+            saved.add(lessonKey)
+            Toast.makeText(this, "Lesson bookmarked!", Toast.LENGTH_SHORT).show()
         }
 
-        saveSet("bookmarks", saved)
-        updateBookmarkIcon()
-    }
+        preferences.edit().putStringSet(bookmarkKey, saved).apply()
 
-    private fun updateBookmarkIcon() {
         bookmarkButton.text =
-            if (bookmarkedLessons().contains(lessonKey())) "★" else "☆"
+            if (saved.contains(lessonKey)) "★  Saved" else "☆  Bookmark"
     }
 
     private fun showSavedLessons() {
-        val saved = bookmarkedLessons()
+
+        val saved = preferences.getStringSet(
+            bookmarkKey,
+            emptySet()
+        )?.toList() ?: emptyList()
 
         if (saved.isEmpty()) {
             AlertDialog.Builder(this)
-                .setTitle("Saved Lessons")
+                .setTitle("My Saved Lessons")
                 .setMessage("You have not bookmarked any lessons yet.")
                 .setPositiveButton("OK", null)
                 .show()
             return
         }
 
-        val entries = saved.toList()
-        val labels = entries.map { key ->
-            val parts = key.split("::", limit = 3)
-            if (parts.size == 3) {
-                "${parts[0]} - ${parts[2]}"
-            } else key
+        val labels = saved.map { key ->
+            key.substringAfter("::", key)
         }.toTypedArray()
 
         AlertDialog.Builder(this)
-            .setTitle("☆  Your Saved Lessons")
+            .setTitle("★ My Saved Lessons")
             .setItems(labels) { _, which ->
-                val parts = entries[which].split("::", limit = 3)
-                if (parts.size == 3) {
-                    val open = Intent(this, LearningActivity::class.java)
-                    open.putExtra("course_title", parts[0])
-                    open.putExtra("lesson_index", parts[1].toIntOrNull() ?: 0)
-                    open.putExtra("lesson_topic", parts[2])
-                    open.putExtra("lesson_count", lessonCount)
-                    startActivity(open)
+
+                val selected = saved[which]
+                val parts = selected.split("::", limit = 2)
+
+                if (parts.size == 2) {
+
+                    val courseName = parts[0]
+                    val lessonName = parts[1]
+
+                    Toast.makeText(
+                        this,
+                        "$courseName - $lessonName is saved",
+                        Toast.LENGTH_SHORT
+                    ).show()
                 }
             }
             .setNegativeButton("Close", null)
             .show()
+    }
+
+    private fun markCompleted() {
+
+        val completed = preferences.getStringSet(
+            completedKey,
+            emptySet()
+        )?.toMutableSet() ?: mutableSetOf()
+
+        completed.add(lessonKey)
+
+        preferences.edit()
+            .putStringSet(completedKey, completed)
+            .apply()
+
+        val percent = if (lessonCount > 0) {
+            (completed.size * 100 / lessonCount).coerceAtMost(100)
+        } else 0
+
+        progressText.text = "$percent% completed"
+
+        Toast.makeText(
+            this,
+            "Lesson completed! Progress saved.",
+            Toast.LENGTH_SHORT
+        ).show()
     }
 }
