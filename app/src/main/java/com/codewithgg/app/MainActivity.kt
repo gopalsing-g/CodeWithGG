@@ -44,7 +44,6 @@ class MainActivity : Activity() {
 
     private lateinit var pageContent: LinearLayout
     private lateinit var bottomBar: LinearLayout
-    private lateinit var searchBox: EditText
 
     private var currentPage = "Home"
     private var selectedCategory = "All"
@@ -82,7 +81,6 @@ class MainActivity : Activity() {
 
         window.statusBarColor = bg
         window.navigationBarColor = bg
-        window.decorView.systemUiVisibility = 0
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -108,18 +106,13 @@ class MainActivity : Activity() {
         root.addView(
             scroll,
             LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                0,
-                1f
+                -1, 0, 1f
             )
         )
 
         root.addView(
             bottomBar,
-            LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                66
-            ).apply {
+            LinearLayout.LayoutParams(-1, 66).apply {
                 setMargins(12, 4, 12, 12)
             }
         )
@@ -143,8 +136,7 @@ class MainActivity : Activity() {
     }
 
     private fun buildHome() {
-        val content = pageContent
-        addHeader(content)
+        addHeader(pageContent)
 
         val hero = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -156,7 +148,9 @@ class MainActivity : Activity() {
                     Color.rgb(83, 45, 150),
                     Color.rgb(13, 126, 164)
                 )
-            ).apply { cornerRadius = 26f }
+            ).apply {
+                cornerRadius = 26f
+            }
         }
 
         hero.addView(label("YOUR LEARNING JOURNEY STARTS HERE", 11, cyan, true))
@@ -169,7 +163,10 @@ class MainActivity : Activity() {
             showPage("Courses")
         })
 
-        content.addView(hero, marginParams(LinearLayout.LayoutParams.MATCH_PARENT, -2, 16, 8, 16, 18))
+        pageContent.addView(
+            hero,
+            marginParams(-1, -2, 16, 8, 16, 18)
+        )
 
         val stats = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -178,65 +175,97 @@ class MainActivity : Activity() {
 
         stats.addView(statCard("21", "PLAYLISTS"))
         stats.addView(spaceWidth(9))
-        stats.addView(statCard("04+", "CATEGORIES"))
+        stats.addView(statCard("08+", "TOPICS"))
         stats.addView(spaceWidth(9))
         stats.addView(statCard("∞", "LEARNING"))
 
-        content.addView(stats, marginParams(-1, -2, 16, 0, 16, 20))
+        pageContent.addView(
+            stats,
+            marginParams(-1, -2, 16, 0, 16, 20)
+        )
 
-        sectionTitle(content, "Featured learning", "Handpicked courses for you")
-        val featured = listOf(
+        sectionTitle(pageContent, "Featured learning", "Handpicked courses for you")
+
+        listOf(
             playlists[0],
             playlists[2],
             playlists[11],
             playlists[13]
-        )
-        featured.forEach { addCourseCard(content, it) }
+        ).forEach {
+            addCourseCard(pageContent, it)
+        }
 
-        sectionTitle(content, "Explore all courses", "Choose your next skill")
-        addCategoryStrip(content)
-        playlists.forEach { addCourseCard(content, it) }
+        sectionTitle(pageContent, "Explore all courses", "Choose your next skill")
+        addCategoryStrip(pageContent)
 
-        content.addView(space(24))
+        playlists.forEach {
+            addCourseCard(pageContent, it)
+        }
+
+        pageContent.addView(space(24))
     }
 
     private fun buildCourses() {
         addHeader(pageContent)
         sectionTitle(pageContent, "Explore courses", "Find your next skill")
 
-        searchBox = EditText(this).apply {
+        val searchBox = EditText(this).apply {
             hint = "Search Python, SQL, Java, DevOps..."
             setHintTextColor(muted)
             setTextColor(white)
             textSize = 14f
-            singleLine = true
+            setSingleLine(true)
             setPadding(18, 13, 18, 13)
             background = rounded(panel2, 16)
         }
 
-        pageContent.addView(searchBox, marginParams(-1, -2, 16, 8, 16, 14))
+        pageContent.addView(
+            searchBox,
+            marginParams(-1, -2, 16, 8, 16, 14)
+        )
+
         addCategoryStrip(pageContent)
 
         val results = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
         }
+
         pageContent.addView(results)
 
         fun refreshResults(query: String) {
             results.removeAllViews()
-            playlists.filter {
+
+            val filtered = playlists.filter {
                 (selectedCategory == "All" || it.category == selectedCategory) &&
-                    (it.title.contains(query, true) ||
-                     it.description.contains(query, true) ||
-                     it.category.contains(query, true))
-            }.forEach { addCourseCard(results, it) }
+                    (
+                        it.title.contains(query, true) ||
+                        it.description.contains(query, true) ||
+                        it.category.contains(query, true)
+                    )
+            }
+
+            if (filtered.isEmpty()) {
+                results.addView(
+                    emptyCard("No courses found", "Try another search.")
+                )
+            }
+
+            filtered.forEach {
+                addCourseCard(results, it)
+            }
         }
 
         searchBox.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+            override fun beforeTextChanged(
+                s: CharSequence?, start: Int, count: Int, after: Int
+            ) {}
+
+            override fun onTextChanged(
+                s: CharSequence?, start: Int, before: Int, count: Int
+            ) {
                 refreshResults(s?.toString().orEmpty())
             }
+
             override fun afterTextChanged(s: Editable?) {}
         })
 
@@ -248,28 +277,50 @@ class MainActivity : Activity() {
         addHeader(pageContent)
         sectionTitle(pageContent, "My Learning", "Your saved and started courses")
 
-        val saved = savedIds()
-        val started = startedIds()
+        pageContent.addView(
+            infoCard("BOOKMARKED COURSES", "${savedIds().size} courses saved")
+        )
 
-        pageContent.addView(infoCard("BOOKMARKED COURSES", "${saved.size} courses saved"))
-        pageContent.addView(space(10))
-        pageContent.addView(infoCard("STARTED COURSES", "${started.size} courses opened"))
-        pageContent.addView(space(20))
+        pageContent.addView(
+            infoCard("STARTED COURSES", "${startedIds().size} courses opened")
+        )
 
         sectionTitle(pageContent, "Saved courses", "Your bookmarked tutorials")
-        val savedCourses = playlists.filter { saved.contains(it.playlistId) }
+
+        val savedCourses = playlists.filter {
+            savedIds().contains(it.playlistId)
+        }
+
         if (savedCourses.isEmpty()) {
-            pageContent.addView(emptyCard("No saved courses yet", "Tap the bookmark icon on any course to save it."))
+            pageContent.addView(
+                emptyCard(
+                    "No saved courses yet",
+                    "Tap the bookmark icon on any course to save it."
+                )
+            )
         } else {
-            savedCourses.forEach { addCourseCard(pageContent, it) }
+            savedCourses.forEach {
+                addCourseCard(pageContent, it)
+            }
         }
 
         sectionTitle(pageContent, "Recently started", "Continue learning")
-        val startedCourses = playlists.filter { started.contains(it.playlistId) }
+
+        val startedCourses = playlists.filter {
+            startedIds().contains(it.playlistId)
+        }
+
         if (startedCourses.isEmpty()) {
-            pageContent.addView(emptyCard("Nothing started yet", "Open a course to see it here."))
+            pageContent.addView(
+                emptyCard(
+                    "Nothing started yet",
+                    "Open a course to see it here."
+                )
+            )
         } else {
-            startedCourses.forEach { addCourseCard(pageContent, it) }
+            startedCourses.forEach {
+                addCourseCard(pageContent, it)
+            }
         }
 
         pageContent.addView(space(24))
@@ -284,8 +335,13 @@ class MainActivity : Activity() {
             setPadding(20, 26, 20, 24)
             background = GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.rgb(42, 42, 103), Color.rgb(17, 110, 135))
-            ).apply { cornerRadius = 26f }
+                intArrayOf(
+                    Color.rgb(42, 42, 103),
+                    Color.rgb(17, 110, 135)
+                )
+            ).apply {
+                cornerRadius = 26f
+            }
         }
 
         val logo = TextView(this).apply {
@@ -293,7 +349,10 @@ class MainActivity : Activity() {
             textSize = 37f
             gravity = Gravity.CENTER
             setTextColor(white)
-            typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
+            typeface = Typeface.create(
+                "sans-serif-black",
+                Typeface.BOLD
+            )
             background = GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
                 intArrayOf(cyan, purple)
@@ -303,38 +362,79 @@ class MainActivity : Activity() {
             }
         }
 
-        profileCard.addView(logo, LinearLayout.LayoutParams(105, 105))
+        profileCard.addView(
+            logo,
+            LinearLayout.LayoutParams(105, 105)
+        )
+
         profileCard.addView(space(14))
         profileCard.addView(label("CodeWithGG", 27, white, true))
         profileCard.addView(space(5))
         profileCard.addView(label("LEARN • PRACTICE • BUILD", 11, cyan, true))
         profileCard.addView(space(12))
-        profileCard.addView(label("Your personal programming learning space", 13, white, false))
+        profileCard.addView(
+            label(
+                "Your personal programming learning space",
+                13,
+                white,
+                false
+            )
+        )
 
-        pageContent.addView(profileCard, marginParams(-1, -2, 16, 8, 16, 20))
+        pageContent.addView(
+            profileCard,
+            marginParams(-1, -2, 16, 8, 16, 20)
+        )
 
         sectionTitle(pageContent, "Your profile", "Learner information")
-        pageContent.addView(infoCard("PROFILE NAME", "CodeWithGG Learner"))
-        pageContent.addView(infoCard("LEARNING PLATFORM", "CodeWithGG"))
-        pageContent.addView(infoCard("AVAILABLE PLAYLISTS", "${playlists.size} tutorials"))
+
+        pageContent.addView(
+            infoCard("PROFILE NAME", "CodeWithGG Learner")
+        )
+
+        pageContent.addView(
+            infoCard("LEARNING PLATFORM", "CodeWithGG")
+        )
+
+        pageContent.addView(
+            infoCard("AVAILABLE PLAYLISTS", "${playlists.size} tutorials")
+        )
 
         sectionTitle(pageContent, "Your activity", "Keep learning every day")
-        pageContent.addView(infoCard("SAVED COURSES", "${savedIds().size}"))
-        pageContent.addView(infoCard("STARTED COURSES", "${startedIds().size}"))
+
+        pageContent.addView(
+            infoCard("SAVED COURSES", "${savedIds().size}")
+        )
+
+        pageContent.addView(
+            infoCard("STARTED COURSES", "${startedIds().size}")
+        )
 
         sectionTitle(pageContent, "About CodeWithGG", "Learn practical technology skills")
-        pageContent.addView(infoCard("OUR PURPOSE", "Programming, projects and career-focused learning."))
 
-        pageContent.addView(actionButton("Share CodeWithGG App") {
-            val sendIntent = Intent(Intent.ACTION_SEND).apply {
-                type = "text/plain"
-                putExtra(
-                    Intent.EXTRA_TEXT,
-                    "Learn programming with CodeWithGG! Explore tutorials and practical courses."
+        pageContent.addView(
+            infoCard(
+                "OUR PURPOSE",
+                "Programming, projects and career-focused learning."
+            )
+        )
+
+        pageContent.addView(
+            actionButton("Share CodeWithGG App") {
+                val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(
+                        Intent.EXTRA_TEXT,
+                        "Learn programming with CodeWithGG! Explore tutorials and practical courses."
+                    )
+                }
+
+                startActivity(
+                    Intent.createChooser(sendIntent, "Share CodeWithGG")
                 )
-            }
-            startActivity(Intent.createChooser(sendIntent, "Share CodeWithGG"))
-        }, marginParams(-1, -2, 16, 18, 16, 20))
+            },
+            marginParams(-1, -2, 16, 18, 16, 20)
+        )
 
         pageContent.addView(space(24))
     }
@@ -355,28 +455,52 @@ class MainActivity : Activity() {
             background = GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
                 intArrayOf(cyan, purple)
-            ).apply { cornerRadius = 15f }
+            ).apply {
+                cornerRadius = 15f
+            }
         }
 
-        header.addView(logo, LinearLayout.LayoutParams(48, 48))
+        header.addView(
+            logo,
+            LinearLayout.LayoutParams(48, 48)
+        )
+
         header.addView(spaceWidth(11))
 
         val brand = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
         }
+
         brand.addView(label("CodeWithGG", 19, white, true))
         brand.addView(label("YOUR TECH LEARNING HUB", 9, muted, true))
 
         header.addView(brand)
+
         val spacer = View(this)
-        header.addView(spacer, LinearLayout.LayoutParams(0, 1, 1f))
+
+        header.addView(
+            spacer,
+            LinearLayout.LayoutParams(0, 1, 1f)
+        )
+
         header.addView(label("●", 15, cyan, true))
 
         parent.addView(header)
     }
 
     private fun addCategoryStrip(parent: LinearLayout) {
-        val categories = listOf("All", "Programming", "Web", "Database", "Data", "DevOps", "Testing", "Enterprise", "Projects")
+        val categories = listOf(
+            "All",
+            "Programming",
+            "Web",
+            "Database",
+            "Data",
+            "DevOps",
+            "Testing",
+            "Enterprise",
+            "Projects"
+        )
+
         val horizontal = HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = false
             clipToPadding = false
@@ -393,30 +517,38 @@ class MainActivity : Activity() {
                 textSize = 12f
                 gravity = Gravity.CENTER
                 setPadding(16, 10, 16, 10)
-                setTextColor(if (selectedCategory == category) bg else white)
+
+                setTextColor(
+                    if (selectedCategory == category) bg else white
+                )
+
                 background = rounded(
                     if (selectedCategory == category) cyan else panel2,
                     30
                 )
+
                 setOnClickListener {
                     selectedCategory = category
-                    if (currentPage == "Courses") {
-                        showPage("Courses")
-                    } else {
-                        showPage("Home")
-                    }
+                    showPage(currentPage)
                 }
             }
-            row.addView(chip, LinearLayout.LayoutParams(-2, -2).apply {
-                setMargins(0, 0, 8, 0)
-            })
+
+            row.addView(
+                chip,
+                LinearLayout.LayoutParams(-2, -2).apply {
+                    setMargins(0, 0, 8, 0)
+                }
+            )
         }
 
         horizontal.addView(row)
         parent.addView(horizontal)
     }
 
-    private fun addCourseCard(parent: LinearLayout, item: GGPlaylist) {
+    private fun addCourseCard(
+        parent: LinearLayout,
+        item: GGPlaylist
+    ) {
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -424,7 +556,10 @@ class MainActivity : Activity() {
             background = rounded(panel, 19)
             isClickable = true
             isFocusable = true
-            setOnClickListener { openCourse(item) }
+
+            setOnClickListener {
+                openCourse(item)
+            }
         }
 
         val icon = TextView(this).apply {
@@ -433,49 +568,84 @@ class MainActivity : Activity() {
             gravity = Gravity.CENTER
             background = rounded(panel2, 16)
         }
-        card.addView(icon, LinearLayout.LayoutParams(60, 60))
+
+        card.addView(
+            icon,
+            LinearLayout.LayoutParams(60, 60)
+        )
 
         card.addView(spaceWidth(12))
 
         val details = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
         }
-        details.addView(label(item.title, 15, white, true))
-        details.addView(space(5))
-        details.addView(label(item.description, 11, muted, false))
-        details.addView(space(7))
-        details.addView(label(item.category.uppercase(), 9, cyan, true))
 
-        card.addView(details, LinearLayout.LayoutParams(0, -2, 1f))
+        details.addView(
+            label(item.title, 15, white, true)
+        )
+
+        details.addView(space(5))
+
+        details.addView(
+            label(item.description, 11, muted, false)
+        )
+
+        details.addView(space(7))
+
+        details.addView(
+            label(item.category.uppercase(), 9, cyan, true)
+        )
+
+        card.addView(
+            details,
+            LinearLayout.LayoutParams(0, -2, 1f)
+        )
 
         val bookmark = TextView(this).apply {
             text = if (savedIds().contains(item.playlistId)) "★" else "☆"
             textSize = 25f
             gravity = Gravity.CENTER
-            setTextColor(if (savedIds().contains(item.playlistId)) cyan else muted)
+            setTextColor(
+                if (savedIds().contains(item.playlistId)) cyan else muted
+            )
             setPadding(8, 8, 8, 8)
+
             setOnClickListener {
                 toggleSaved(item)
                 showPage(currentPage)
             }
         }
+
         card.addView(bookmark)
 
-        parent.addView(card, marginParams(-1, -2, 16, 5, 16, 9))
+        parent.addView(
+            card,
+            marginParams(-1, -2, 16, 5, 16, 9)
+        )
 
-        val animation = AlphaAnimation(0.75f, 1f).apply { duration = 250 }
-        card.startAnimation(animation)
+        card.startAnimation(
+            AlphaAnimation(0.75f, 1f).apply {
+                duration = 250
+            }
+        )
     }
 
     private fun openCourse(item: GGPlaylist) {
         if (item.playlistId.isBlank()) {
-            Toast.makeText(this, "Playlist link is not valid", Toast.LENGTH_SHORT).show()
+            Toast.makeText(
+                this,
+                "Playlist link is not valid",
+                Toast.LENGTH_SHORT
+            ).show()
             return
         }
 
         val ids = startedIds().toMutableSet()
         ids.add(item.playlistId)
-        prefs.edit().putStringSet("started", ids).apply()
+
+        prefs.edit()
+            .putStringSet("started", ids)
+            .apply()
 
         startActivity(
             Intent(this, GGVideoActivity::class.java).apply {
@@ -487,31 +657,53 @@ class MainActivity : Activity() {
 
     private fun toggleSaved(item: GGPlaylist) {
         val ids = savedIds().toMutableSet()
+
         if (ids.contains(item.playlistId)) {
             ids.remove(item.playlistId)
-            Toast.makeText(this, "Removed from saved courses", Toast.LENGTH_SHORT).show()
+            Toast.makeText(
+                this,
+                "Removed from saved courses",
+                Toast.LENGTH_SHORT
+            ).show()
         } else {
             ids.add(item.playlistId)
-            Toast.makeText(this, "Course saved", Toast.LENGTH_SHORT).show()
+            Toast.makeText(
+                this,
+                "Course saved",
+                Toast.LENGTH_SHORT
+            ).show()
         }
-        prefs.edit().putStringSet("saved", ids).apply()
+
+        prefs.edit()
+            .putStringSet("saved", ids)
+            .apply()
     }
 
-    private fun savedIds(): Set<String> =
-        prefs.getStringSet("saved", emptySet())?.toSet() ?: emptySet()
+    private fun savedIds(): Set<String> {
+        return prefs.getStringSet("saved", emptySet())?.toSet()
+            ?: emptySet()
+    }
 
-    private fun startedIds(): Set<String> =
-        prefs.getStringSet("started", emptySet())?.toSet() ?: emptySet()
+    private fun startedIds(): Set<String> {
+        return prefs.getStringSet("started", emptySet())?.toSet()
+            ?: emptySet()
+    }
 
     private fun updateBottomBar() {
         bottomBar.removeAllViews()
+
         listOf("Home", "Courses", "Learning", "Profile").forEach { page ->
+
             val selected = currentPage == page
+
             val item = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
                 setPadding(5, 3, 5, 3)
-                setOnClickListener { showPage(page) }
+
+                setOnClickListener {
+                    showPage(page)
+                }
             }
 
             val symbol = when (page) {
@@ -521,8 +713,23 @@ class MainActivity : Activity() {
                 else -> "●"
             }
 
-            item.addView(label(symbol, 20, if (selected) cyan else muted, true))
-            item.addView(label(page, 10, if (selected) cyan else muted, selected))
+            item.addView(
+                label(
+                    symbol,
+                    20,
+                    if (selected) cyan else muted,
+                    true
+                )
+            )
+
+            item.addView(
+                label(
+                    page,
+                    10,
+                    if (selected) cyan else muted,
+                    selected
+                )
+            )
 
             bottomBar.addView(
                 item,
@@ -531,62 +738,86 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun sectionTitle(parent: LinearLayout, title: String, subtitle: String) {
+    private fun sectionTitle(
+        parent: LinearLayout,
+        title: String,
+        subtitle: String
+    ) {
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(17, 10, 17, 11)
         }
+
         box.addView(label(title, 20, white, true))
         box.addView(space(4))
         box.addView(label(subtitle, 12, muted, false))
+
         parent.addView(box)
     }
 
-    private fun statCard(number: String, caption: String): LinearLayout {
+    private fun statCard(
+        number: String,
+        caption: String
+    ): LinearLayout {
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             setPadding(9, 14, 9, 14)
             background = rounded(panel, 17)
         }
+
         box.addView(label(number, 22, cyan, true))
         box.addView(space(4))
         box.addView(label(caption, 9, muted, true))
+
         return box.apply {
             layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
         }
     }
 
-    private fun infoCard(title: String, value: String): View {
+    private fun infoCard(
+        title: String,
+        value: String
+    ): View {
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(16, 14, 16, 14)
             background = rounded(panel, 16)
         }
+
         box.addView(label(title, 10, cyan, true))
         box.addView(space(6))
         box.addView(label(value, 14, white, true))
+
         return box.apply {
             layoutParams = marginParams(-1, -2, 16, 4, 16, 7)
         }
     }
 
-    private fun emptyCard(title: String, message: String): View {
+    private fun emptyCard(
+        title: String,
+        message: String
+    ): View {
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
             setPadding(20, 25, 20, 25)
             background = rounded(panel, 18)
         }
+
         box.addView(label(title, 16, white, true))
         box.addView(space(7))
         box.addView(label(message, 12, muted, false))
+
         return box.apply {
             layoutParams = marginParams(-1, -2, 16, 4, 16, 12)
         }
     }
 
-    private fun actionButton(text: String, action: () -> Unit): Button {
+    private fun actionButton(
+        text: String,
+        action: () -> Unit
+    ): Button {
         return Button(this).apply {
             this.text = text
             textSize = 13f
@@ -595,7 +826,10 @@ class MainActivity : Activity() {
             typeface = Typeface.DEFAULT_BOLD
             background = rounded(cyan, 16)
             setPadding(18, 8, 18, 8)
-            setOnClickListener { action() }
+
+            setOnClickListener {
+                action()
+            }
         }
     }
 
@@ -609,26 +843,36 @@ class MainActivity : Activity() {
             text = value
             textSize = size.toFloat()
             setTextColor(color)
-            typeface = if (bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+
+            typeface = if (bold) {
+                Typeface.DEFAULT_BOLD
+            } else {
+                Typeface.DEFAULT
+            }
         }
     }
 
-    private fun rounded(color: Int, radius: Int): GradientDrawable {
+    private fun rounded(
+        color: Int,
+        radius: Int
+    ): GradientDrawable {
         return GradientDrawable().apply {
             setColor(color)
             cornerRadius = radius.toFloat()
         }
     }
 
-    private fun space(height: Int): View =
-        View(this).apply {
+    private fun space(height: Int): View {
+        return View(this).apply {
             layoutParams = LinearLayout.LayoutParams(1, height)
         }
+    }
 
-    private fun spaceWidth(width: Int): View =
-        View(this).apply {
+    private fun spaceWidth(width: Int): View {
+        return View(this).apply {
             layoutParams = LinearLayout.LayoutParams(width, 1)
         }
+    }
 
     private fun marginParams(
         width: Int,
