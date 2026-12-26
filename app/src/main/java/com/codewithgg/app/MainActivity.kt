@@ -55,136 +55,75 @@ class MainActivity : Activity() {
         "Mini Project"
     )
 
+    // ALL 21 ORIGINAL PLAYLISTS
     private val playlists = listOf(
-        Playlist(
-            "Python Programming",
-            "https://youtube.com/playlist?list=PLSurjEvTb-5o&si=K43gNaOjx02vU9fN"
-        ),
-        Playlist(
-            "SQL and Database",
-            "https://youtube.com/playlist?list=PLetcuWj62VEk&si=x7SvzRTLtEJ92NHF"
-        ),
-        Playlist(
-            "DevOps",
-            "https://youtube.com/playlist?list=PLMCxKiEQHe14&si=Z7n5BAhLync77sED"
-        ),
-        Playlist(
-            "SAP ABAP",
-            "https://youtube.com/playlist?list=PLbIO8Ufyl81A&si=W3IUVYQ5L_IqPmRP"
-        ),
-        Playlist(
-            "Logical Pattern Programs",
-            "https://youtube.com/playlist?list=PLFdRPn51z3CZ0nLC0Ie-ibPJ1Gek2uvyq&si=80GtMwCCVr1OO4KL"
-        ),
-        Playlist(
-            "CRUD Operations",
-            "https://youtube.com/playlist?list=PLFdRPn51z3CZ3BiMNrT_nPbQ011iTa-WJ&si=cYk5LCR5Wp-M8VIK"
-        ),
-        Playlist(
-            "Software Tester",
-            "https://youtube.com/playlist?list=PLFdRPn51z3CawTnTNL33FAv37_qZqmpJ5&si=UcWB0jXpcHJ6BMhf"
-        ),
-        Playlist(
-            "Software Developer",
-            "https://youtube.com/playlist?list=PLFdRPn51z3CYwcJQC6nonMLaSPDi9X6Zb&si=UpU4wy7oVS86b2xV"
-        ),
-        Playlist(
-            "Java Tester",
-            "https://youtube.com/playlist?list=PLFdRPn51z3CawTnTNL33FAv37_qZqmpJ5&si=UcWB0jXpcHJ6BMhf"
-        ),
-        Playlist(
-            "Java J2SE Developer",
-            "https://youtube.com/playlist?list=PLFdRPn51z3CbPYo_LOkGoaMjSoOmeYZP1&si=WmBaMRJNbevwgz78"
-        ),
-        Playlist(
-            "Java J2EE Developer",
-            "https://youtube.com/playlist?list=PLFdRPn51z3CarBaANQ7Wtwa_9jIaVBMeX&si=2p103GghJleUd0i5"
-        ),
-        Playlist(
-            "Data Analyst",
-            "https://youtube.com/playlist?list=PLIly_r6Jg8zk&si=ciiScA9sQAUC7oEx"
-        ),
-        Playlist(
-            "Data Science",
-            "https://youtube.com/playlist?list=PLIly_r6Jg8zk&si=ciiScA9sQAUC7oEx"
-        ),
-        Playlist(
-            "Web Development",
-            "https://youtube.com/playlist?list=PLFdRPn51z3CZsXrwsT2e8pocTOsnm7OGC&si=hnAr6duDNldd_lUX"
-        ),
-        Playlist(
-            "HTML",
-            "https://youtube.com/playlist?list=PLFdRPn51z3CbRqTuLi_YgGP_u_iCJXQl-&si=KtvchdaVyZFK0Ub-"
-        ),
-        Playlist(
-            "CSS",
-            "https://youtube.com/playlist?list=PLFdRPn51z3CbPng0QA2HYXyR69Ugtg5D-&si=tuVbrYN--K6v49fV"
-        ),
-        Playlist(
-            "JavaScript",
-            "https://youtube.com/playlist?list=PLFdRPn51z3CapAgItE8qj49JB9q-pnq0n&si=CuC5eEwoY252ZGTj"
-        ),
-        Playlist(
-            "React JS",
-            "https://youtube.com/playlist?list=PLFdRPn51z3CbruMRbYVQGUClLr3YDxGNG&si=pNnSt1J-FkPK68B2"
-        ),
-        Playlist(
-            "Express JS",
-            "https://youtube.com/playlist?list=PLFdRPn51z3Ca7b6Lwdfp9-gKZIupYSQu5&si=hHe19MEFocP4UbPF"
-        ),
-        Playlist(
-            "MongoDB",
-            "https://youtube.com/playlist?list=PLFdRPn51z3Ca2t1OF1sRwxzmaXtTQV8xS&si=Idja3WBNxuF5Bnuy"
-        ),
-        Playlist(
-            "Live Projects",
-            "https://youtube.com/playlist?list=PLFdRPn51z3CbRiEG8IApFhf2wnU-ta5pm&si=XmZycNBM-REnKmjT"
-        )
+        Playlist("Python Programming",
+            "https://youtube.com/playlist?list=PLSurjEvTb-5o&si=K43gNaOjx02vU9fN"),
+        Playlist("SQL and Database",
+            "https://youtube.com/playlist?list=PLetcuWj62VEk&si=x7SvzRTLtEJ92NHF"),
+        Playlist("DevOps",
+            "https://youtube.com/playlist?list=PLMCxKiEQHe14&si=Z7n5BAhLync77sED"),
+        Playlist("SAP ABAP",
+            "https://youtube.com/playlist?list=PLbIO8Ufyl81A&si=W3IUVYQ5L_IqPmRP"),
+        Playlist("Logical Pattern Programs",
+            "https://youtube.com/playlist?list=PLFdRPn51z3CZ0nLC0Ie-ibPJ1Gek2uvyq&si=80GtMwCCVr1OO4KL"),
+        Playlist("CRUD Operations",
+            "https://youtube.com/playlist?list=PLFdRPn51z3CZ3BiMNrT_nPbQ011iTa-WJ&si=cYk5LCR5Wp-M8VIK"),
+        Playlist("Software Tester",
+            "https://youtube.com/playlist?list=PLFdRPn51z3CawTnTNL33FAv37_qZqmpJ5&si=UcWB0jXpcHJ6BMhf"),
+        Playlist("Software Developer",
+            "https://youtube.com/playlist?list=PLFdRPn51z3CYwcJQC6nonMLaSPDi9X6Zb&si=UpU4wy7oVS86b2xV"),
+        Playlist("Java Tester",
+            "https://youtube.com/playlist?list=PLFdRPn51z3CawTnTNL33FAv37_qZqmpJ5&si=UcWB0jXpcHJ6BMhf"),
+        Playlist("Java J2SE Developer",
+            "https://youtube.com/playlist?list=PLFdRPn51z3CbPYo_LOkGoaMjSoOmeYZP1&si=WmBaMRJNbevwgz78"),
+        Playlist("Java J2EE Developer",
+            "https://youtube.com/playlist?list=PLFdRPn51z3CarBaANQ7Wtwa_9jIaVBMeX&si=2p103GghJleUd0i5"),
+        Playlist("Data Analyst",
+            "https://youtube.com/playlist?list=PLIly_r6Jg8zk&si=ciiScA9sQAUC7oEx"),
+        Playlist("Data Science",
+            "https://youtube.com/playlist?list=PLIly_r6Jg8zk&si=ciiScA9sQAUC7oEx"),
+        Playlist("Web Development",
+            "https://youtube.com/playlist?list=PLFdRPn51z3CZsXrwsT2e8pocTOsnm7OGC&si=hnAr6duDNldd_lUX"),
+        Playlist("HTML",
+            "https://youtube.com/playlist?list=PLFdRPn51z3CbRqTuLi_YgGP_u_iCJXQl-&si=KtvchdaVyZFK0Ub-"),
+        Playlist("CSS",
+            "https://youtube.com/playlist?list=PLFdRPn51z3CbPng0QA2HYXyR69Ugtg5D-&si=tuVbrYN--K6v49fV"),
+        Playlist("JavaScript",
+            "https://youtube.com/playlist?list=PLFdRPn51z3CapAgItE8qj49JB9q-pnq0n&si=CuC5eEwoY252ZGTj"),
+        Playlist("React JS",
+            "https://youtube.com/playlist?list=PLFdRPn51z3CbruMRbYVQGUClLr3YDxGNG&si=pNnSt1J-FkPK68B2"),
+        Playlist("Express JS",
+            "https://youtube.com/playlist?list=PLFdRPn51z3Ca7b6Lwdfp9-gKZIupYSQu5&si=hHe19MEFocP4UbPF"),
+        Playlist("MongoDB",
+            "https://youtube.com/playlist?list=PLFdRPn51z3Ca2t1OF1sRwxzmaXtTQV8xS&si=Idja3WBNxuF5Bnuy"),
+        Playlist("Live Projects",
+            "https://youtube.com/playlist?list=PLFdRPn51z3CbRiEG8IApFhf2wnU-ta5pm&si=XmZycNBM-REnKmjT")
     )
 
+    // ALL 28 ORIGINAL TUTORIAL CATEGORIES
     private val tutorials = listOf(
-        Tutorial("Python Programming", commonTopics,
-            playlists[0].url),
-        Tutorial("SQL and Database", commonTopics,
-            playlists[1].url),
-        Tutorial("DevOps", commonTopics,
-            playlists[2].url),
-        Tutorial("SAP ABAP", commonTopics,
-            playlists[3].url),
-        Tutorial("Logical Pattern Programs", commonTopics,
-            playlists[4].url),
-        Tutorial("CRUD Operations", commonTopics,
-            playlists[5].url),
-        Tutorial("Software Tester", commonTopics,
-            playlists[6].url),
-        Tutorial("Software Developer", commonTopics,
-            playlists[7].url),
-        Tutorial("Java Tester", commonTopics,
-            playlists[8].url),
-        Tutorial("Java J2SE Developer", commonTopics,
-            playlists[9].url),
-        Tutorial("Java J2EE Developer", commonTopics,
-            playlists[10].url),
-        Tutorial("Data Analyst", commonTopics,
-            playlists[11].url),
-        Tutorial("Data Science", commonTopics,
-            playlists[12].url),
-        Tutorial("Web Development", commonTopics,
-            playlists[13].url),
-        Tutorial("HTML", commonTopics,
-            playlists[14].url),
-        Tutorial("CSS", commonTopics,
-            playlists[15].url),
-        Tutorial("JavaScript", commonTopics,
-            playlists[16].url),
-        Tutorial("React JS", commonTopics,
-            playlists[17].url),
-        Tutorial("Express JS", commonTopics,
-            playlists[18].url),
-        Tutorial("MongoDB", commonTopics,
-            playlists[19].url),
-        Tutorial("Live Projects", commonTopics,
-            playlists[20].url),
+        Tutorial("Python Programming", commonTopics, playlists[0].url),
+        Tutorial("SQL and Database", commonTopics, playlists[1].url),
+        Tutorial("DevOps", commonTopics, playlists[2].url),
+        Tutorial("SAP ABAP", commonTopics, playlists[3].url),
+        Tutorial("Logical Pattern Programs", commonTopics, playlists[4].url),
+        Tutorial("CRUD Operations", commonTopics, playlists[5].url),
+        Tutorial("Software Tester", commonTopics, playlists[6].url),
+        Tutorial("Software Developer", commonTopics, playlists[7].url),
+        Tutorial("Java Tester", commonTopics, playlists[8].url),
+        Tutorial("Java J2SE Developer", commonTopics, playlists[9].url),
+        Tutorial("Java J2EE Developer", commonTopics, playlists[10].url),
+        Tutorial("Data Analyst", commonTopics, playlists[11].url),
+        Tutorial("Data Science", commonTopics, playlists[12].url),
+        Tutorial("Web Development", commonTopics, playlists[13].url),
+        Tutorial("HTML", commonTopics, playlists[14].url),
+        Tutorial("CSS", commonTopics, playlists[15].url),
+        Tutorial("JavaScript", commonTopics, playlists[16].url),
+        Tutorial("React JS", commonTopics, playlists[17].url),
+        Tutorial("Express JS", commonTopics, playlists[18].url),
+        Tutorial("MongoDB", commonTopics, playlists[19].url),
+        Tutorial("Live Projects", commonTopics, playlists[20].url),
         Tutorial("Excel", commonTopics, ""),
         Tutorial("Power BI", commonTopics, ""),
         Tutorial("Machine Learning", commonTopics, ""),
@@ -285,13 +224,8 @@ class MainActivity : Activity() {
             setPadding(dp(10), 0, 0, 0)
         }
 
-        brand.addView(
-            makeText("CodeWithGG", 19f, white, true)
-        )
-
-        brand.addView(
-            makeText("LEARN • CODE • BUILD", 9f, purple, true)
-        )
+        brand.addView(makeText("CodeWithGG", 19f, white, true))
+        brand.addView(makeText("LEARN • CODE • BUILD", 9f, purple, true))
 
         toolbar.addView(
             brand,
@@ -328,10 +262,11 @@ class MainActivity : Activity() {
             LinearLayout.LayoutParams(-1, 0, 1f)
         )
 
+        // BOTTOM NAVIGATION - NOW INCLUDING MY PROGRESS
         val navigation = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            setPadding(dp(5), dp(8), dp(5), dp(8))
+            setPadding(dp(3), dp(8), dp(3), dp(8))
             setBackgroundColor(Color.rgb(17, 21, 43))
         }
 
@@ -340,6 +275,7 @@ class MainActivity : Activity() {
             "▣\nCourses",
             "▤\nTutorials",
             "▶\nVideos",
+            "◴\nProgress",
             "●\nAbout"
         )
 
@@ -349,13 +285,13 @@ class MainActivity : Activity() {
 
             val navButton = makeText(
                 item,
-                11f,
+                10f,
                 if (label == currentPage) purple else muted,
                 true
             )
 
             navButton.gravity = Gravity.CENTER
-            navButton.setPadding(dp(3), dp(5), dp(3), dp(5))
+            navButton.setPadding(dp(2), dp(5), dp(2), dp(5))
 
             navigation.addView(
                 navButton,
@@ -368,6 +304,7 @@ class MainActivity : Activity() {
                     "Courses" -> showPage("Courses")
                     "Tutorials" -> showPage("Tutorials")
                     "Videos" -> showPage("Videos")
+                    "Progress" -> openProgressDashboard()
                     "About" -> showPage("About")
                 }
             }
@@ -406,9 +343,7 @@ class MainActivity : Activity() {
     }
 
     private fun addHeading(value: String) {
-        content.addView(
-            makeText(value, 20f, white, true)
-        )
+        content.addView(makeText(value, 20f, white, true))
         addGap(12)
     }
 
@@ -441,22 +376,15 @@ class MainActivity : Activity() {
             setPadding(dp(10), 0, 0, 0)
         }
 
-        details.addView(
-            makeText(title, 15f, white, true)
-        )
-
-        details.addView(
-            makeText(subtitle, 12f, muted)
-        )
+        details.addView(makeText(title, 15f, white, true))
+        details.addView(makeText(subtitle, 12f, muted))
 
         box.addView(
             details,
             LinearLayout.LayoutParams(0, -2, 1f)
         )
 
-        box.addView(
-            makeText("›", 28f, purple, true)
-        )
+        box.addView(makeText("›", 28f, purple, true))
 
         val params = LinearLayout.LayoutParams(-1, -2)
         params.setMargins(0, 0, 0, dp(11))
@@ -478,16 +406,9 @@ class MainActivity : Activity() {
             )
         }
 
-        hero.addView(
-            makeText("WELCOME TO", 12f, white, true)
-        )
-
+        hero.addView(makeText("WELCOME TO", 12f, white, true))
         addGapInside(hero, 8)
-
-        hero.addView(
-            makeText("CodeWithGG 🚀", 28f, white, true)
-        )
-
+        hero.addView(makeText("CodeWithGG 🚀", 28f, white, true))
         addGapInside(hero, 10)
 
         hero.addView(
@@ -500,18 +421,9 @@ class MainActivity : Activity() {
 
         addGapInside(hero, 18)
 
-        val explore = makeText(
-            "EXPLORE COURSES  →",
-            13f,
-            white,
-            true
-        )
-
+        val explore = makeText("EXPLORE COURSES  →", 13f, white, true)
         explore.setPadding(dp(13), dp(11), dp(13), dp(11))
-        explore.background = rounded(
-            Color.rgb(105, 75, 190),
-            12
-        )
+        explore.background = rounded(Color.rgb(105, 75, 190), 12)
 
         hero.addView(explore)
         explore.setOnClickListener { showPage("Courses") }
@@ -551,6 +463,15 @@ class MainActivity : Activity() {
             "🚀"
         ) {
             showPage("Projects")
+        }
+
+        // NEW MY PROGRESS HOME CARD
+        addCard(
+            "My Learning Progress",
+            "Track completed lessons and saved lessons",
+            "📊"
+        ) {
+            openProgressDashboard()
         }
 
         addGap(15)
@@ -593,10 +514,7 @@ class MainActivity : Activity() {
                 "Watch course playlist • ${index + 1}",
                 "▶"
             ) {
-                openPlaylistInApp(
-                    playlist.title,
-                    playlist.url
-                )
+                openPlaylistInApp(playlist.title, playlist.url)
             }
         }
     }
@@ -622,10 +540,7 @@ class MainActivity : Activity() {
                 "Open video playlist",
                 "🎬"
             ) {
-                openPlaylistInApp(
-                    playlist.title,
-                    playlist.url
-                )
+                openPlaylistInApp(playlist.title, playlist.url)
             }
         }
     }
@@ -739,10 +654,7 @@ class MainActivity : Activity() {
             )
         }
 
-        about.addView(
-            makeText("CodeWithGG 🚀", 25f, white, true)
-        )
-
+        about.addView(makeText("CodeWithGG 🚀", 25f, white, true))
         addGapInside(about, 12)
 
         about.addView(
@@ -774,11 +686,36 @@ class MainActivity : Activity() {
         }
 
         addCard(
+            "My Learning Progress",
+            "View your learning dashboard",
+            "📊"
+        ) {
+            openProgressDashboard()
+        }
+
+        addCard(
             "Share CodeWithGG",
             "Share this learning application",
             "📤"
         ) {
             shareApp()
+        }
+    }
+
+    // OPEN PROGRESS DASHBOARD
+    private fun openProgressDashboard() {
+        try {
+            val intent = Intent(
+                this,
+                ProgressActivity::class.java
+            )
+            startActivity(intent)
+        } catch (e: Exception) {
+            Toast.makeText(
+                this,
+                "Unable to open Progress Dashboard",
+                Toast.LENGTH_SHORT
+            ).show()
         }
     }
 
@@ -793,19 +730,10 @@ class MainActivity : Activity() {
         )
 
         intent.putExtra("course_title", tutorial.title)
-        intent.putExtra(
-            "lesson_topic",
-            tutorial.topics[index]
-        )
+        intent.putExtra("lesson_topic", tutorial.topics[index])
         intent.putExtra("lesson_index", index)
-        intent.putExtra(
-            "lesson_count",
-            tutorial.topics.size
-        )
-        intent.putExtra(
-            "youtube_url",
-            tutorial.youtubeUrl
-        )
+        intent.putExtra("lesson_count", tutorial.topics.size)
+        intent.putExtra("youtube_url", tutorial.youtubeUrl)
 
         startActivity(intent)
     }
@@ -866,6 +794,7 @@ class MainActivity : Activity() {
         )
     }
 
+    // HAMBURGER MENU - INCLUDING MY PROGRESS
     private fun showMenu() {
 
         val menuItems = arrayOf(
@@ -873,6 +802,7 @@ class MainActivity : Activity() {
             "Courses",
             "Tutorials",
             "Videos",
+            "My Progress",
             "Projects",
             "About"
         )
@@ -880,7 +810,11 @@ class MainActivity : Activity() {
         android.app.AlertDialog.Builder(this)
             .setTitle("CodeWithGG Menu")
             .setItems(menuItems) { _, position ->
-                showPage(menuItems[position])
+
+                when (menuItems[position]) {
+                    "My Progress" -> openProgressDashboard()
+                    else -> showPage(menuItems[position])
+                }
             }
             .show()
     }
