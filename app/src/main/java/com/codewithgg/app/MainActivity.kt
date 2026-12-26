@@ -8,10 +8,13 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Bundle
-import android.view.Gravity
-import android.widget.*
 import android.text.Editable
 import android.text.TextWatcher
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.widget.*
+import android.util.TypedValue
 
 data class GGPlaylist(
     val title: String,
@@ -27,45 +30,52 @@ data class GGPlaylist(
 class MainActivity : Activity() {
 
     private val bg = Color.rgb(15, 15, 15)
-    private val panel = Color.rgb(35, 35, 35)
+    private val cardColor = Color.rgb(31, 31, 31)
+    private val chipColor = Color.rgb(48, 48, 48)
     private val white = Color.WHITE
-    private val muted = Color.LTGRAY
-    private val red = Color.rgb(255, 35, 35)
-    private val blue = Color.rgb(30, 130, 255)
+    private val muted = Color.rgb(170, 170, 170)
+    private val red = Color.rgb(230, 33, 23)
+    private val cyan = Color.rgb(0, 200, 255)
 
     private lateinit var content: LinearLayout
     private lateinit var bottom: LinearLayout
 
     private var currentPage = "Home"
     private var selectedCategory = "All"
+    private var searchQuery = ""
 
     private val prefs by lazy {
         getSharedPreferences("codewithgg_data", MODE_PRIVATE)
     }
 
     private val playlists = listOf(
-        GGPlaylist("Python Programming", "https://youtube.com/playlist?list=PLSurjEvTb-5o&si=K43gNaOjx02vU9fN", "Python", "🐍", "Python programming tutorials"),
-        GGPlaylist("SQL and Database", "https://youtube.com/playlist?list=PLetcuWj62VEk&si=x7SvzRTLtEJ92NHF", "SQL", "🗄️", "SQL and database concepts"),
-        GGPlaylist("DevOps", "https://youtube.com/playlist?list=PLMCxKiEQHe14&si=Z7n5BAhLync77sED", "DevOps", "⚙️", "DevOps tools and workflows"),
-        GGPlaylist("SAP ABAP", "https://youtube.com/playlist?list=PLbIO8Ufyl81A&si=W3IUVYQ5L_IqPmRP", "Other", "💼", "SAP ABAP development"),
-        GGPlaylist("Logical Pattern Programs", "https://youtube.com/playlist?list=PLFdRPn51z3CZ0nLC0Ie-ibPJ1Gek2uvyq&si=80GtMwCCVr1OO4KL", "Python", "🧩", "Programming logic and patterns"),
-        GGPlaylist("CRUD Operations", "https://youtube.com/playlist?list=PLFdRPn51z3CZ3BiMNrT_nPbQ011iTa-WJ&si=cYk5LCRp5Wp-M8VIK", "SQL", "🔄", "CRUD operations"),
-        GGPlaylist("Software Tester", "https://youtube.com/playlist?list=PLFdRPn51z3CawTnTNL33FAv37_qZqmpJ5&si=UcWB0jXpcHJ6BMhf", "Other", "🧪", "Software testing concepts"),
-        GGPlaylist("Software Developer", "https://youtube.com/playlist?list=PLFdRPn51z3CYwcJQC6nonMLaSPDi9X6Zb&si=UpU4wy7oVS86b2xV", "Other", "💻", "Software development skills"),
-        GGPlaylist("Java Tester", "https://youtube.com/playlist?list=PLFdRPn51z3CawTnTNL33FAv37_qZqmpJ5&si=UcWB0jXpcHJ6BMhf", "Java", "☕", "Java testing concepts"),
-        GGPlaylist("Java J2SE Developer", "https://youtube.com/playlist?list=PLFdRPn51z3CbPYo_LOkGoaMjSoOmeYZP1&si=WmBaMRJNbevwgz78", "Java", "☕", "Java Standard Edition"),
-        GGPlaylist("Java J2EE Developer", "https://youtube.com/playlist?list=PLFdRPn51z3CarBaANQ7Wtwa_9jIaVBMeX&si=2p103GghJleUd0i5", "Java", "🚀", "Enterprise Java development"),
-        GGPlaylist("Data Analyst", "https://youtube.com/playlist?list=PLIly_r6Jg8zk&si=ciiScA9sQAUC7oEx", "Data Science", "📊", "Data analysis tutorials"),
-        GGPlaylist("Data Science", "https://youtube.com/playlist?list=PLIly_r6Jg8zk&si=ciiScA9sQAUC7oEx", "Data Science", "🤖", "Data science and machine learning"),
-        GGPlaylist("Web Development", "https://youtube.com/playlist?list=PLFdRPn51z3CZsXrwsT2e8pocTOsnm7OGC&si=hnAr6duDNldd_lUX", "Web", "🌐", "Web development tutorials"),
-        GGPlaylist("HTML", "https://youtube.com/playlist?list=PLFdRPn51z3CbRqTuLi_YgGP_u_iCJXQl-&si=KtvchdaVyZFK0Ub-", "Web", "🧱", "HTML elements and structure"),
-        GGPlaylist("CSS", "https://youtube.com/playlist?list=PLFdRPn51z3CbPng0QA2HYXyR69Ugtg5D-&si=tuVbrYN--K6v49fV", "Web", "🎨", "CSS web design"),
-        GGPlaylist("JavaScript", "https://youtube.com/playlist?list=PLFdRPn51z3CapAgItE8qj49JB9q-pnq0n&si=CuC5eEwoY252ZGTj", "Web", "✨", "JavaScript programming"),
-        GGPlaylist("React JS", "https://youtube.com/playlist?list=PLFdRPn51z3CbruMRbYVQGUClLr3YDxGNG&si=pNnSt1J-FkPK68B2", "Web", "⚛️", "React user interfaces"),
-        GGPlaylist("Express JS", "https://youtube.com/playlist?list=PLFdRPn51z3Ca7b6Lwdfp9-gKZIupYSQu5&si=hHe19MEFocP4UbPF", "Web", "🚂", "Express backend development"),
-        GGPlaylist("MongoDB", "https://youtube.com/playlist?list=PLFdRPn51z3Ca2t1OF1sRwxzmaXtTQV8xS&si=Idja3WBNxuF5Bnuy", "SQL", "🍃", "MongoDB and NoSQL"),
-        GGPlaylist("Live Projects", "https://youtube.com/playlist?list=PLFdRPn51z3CbRiEG8IApFhf2wnU-ta5pm&si=XmZycNBM-REnKmjT", "Projects", "🔥", "Practical development projects")
+        GGPlaylist("Python Programming", "https://youtube.com/playlist?list=PLSurjEvTb-5o&si=K43gNaOjx02vU9fN", "Python", "🐍", "Learn Python programming from the basics."),
+        GGPlaylist("SQL and Database", "https://youtube.com/playlist?list=PLetcuWj62VEk&si=x7SvzRTLtEJ92NHF", "SQL", "🗄️", "Learn SQL queries and database concepts."),
+        GGPlaylist("DevOps", "https://youtube.com/playlist?list=PLMCxKiEQHe14&si=Z7n5BAhLync77sED", "DevOps", "⚙️", "Explore DevOps tools and workflows."),
+        GGPlaylist("SAP ABAP", "https://youtube.com/playlist?list=PLbIO8Ufyl81A&si=W3IUVYQ5L_IqPmRP", "Other", "💼", "Learn SAP ABAP development."),
+        GGPlaylist("Logical Pattern Programs", "https://youtube.com/playlist?list=PLFdRPn51z3CZ0nLC0Ie-ibPJ1Gek2uvyq&si=80GtMwCCVr1OO4KL", "Python", "🧩", "Improve programming logic."),
+        GGPlaylist("CRUD Operations", "https://youtube.com/playlist?list=PLFdRPn51z3CZ3BiMNrT_nPbQ011iTa-WJ&si=cYk5LCRp5Wp-M8VIK", "SQL", "🔄", "Understand CRUD operations."),
+        GGPlaylist("Software Tester", "https://youtube.com/playlist?list=PLFdRPn51z3CawTnTNL33FAv37_qZqmpJ5&si=UcWB0jXpcHJ6BMhf", "Other", "🧪", "Explore software testing."),
+        GGPlaylist("Software Developer", "https://youtube.com/playlist?list=PLFdRPn51z3CYwcJQC6nonMLaSPDi9X6Zb&si=UpU4wy7oVS86b2xV", "Other", "💻", "Build software development skills."),
+        GGPlaylist("Java Tester", "https://youtube.com/playlist?list=PLFdRPn51z3CawTnTNL33FAv37_qZqmpJ5&si=UcWB0jXpcHJ6BMhf", "Java", "☕", "Explore Java testing concepts."),
+        GGPlaylist("Java J2SE Developer", "https://youtube.com/playlist?list=PLFdRPn51z3CbPYo_LOkGoaMjSoOmeYZP1&si=WmBaMRJNbevwgz78", "Java", "☕", "Learn Java Standard Edition."),
+        GGPlaylist("Java J2EE Developer", "https://youtube.com/playlist?list=PLFdRPn51z3CarBaANQ7Wtwa_9jIaVBMeX&si=2p103GghJleUd0i5", "Java", "🚀", "Learn enterprise Java development."),
+        GGPlaylist("Data Analyst", "https://youtube.com/playlist?list=PLIly_r6Jg8zk&si=ciiScA9sQAUC7oEx", "Data Science", "📊", "Learn data analysis."),
+        GGPlaylist("Data Science", "https://youtube.com/playlist?list=PLIly_r6Jg8zk&si=ciiScA9sQAUC7oEx", "Data Science", "🤖", "Explore machine learning."),
+        GGPlaylist("Web Development", "https://youtube.com/playlist?list=PLFdRPn51z3CZsXrwsT2e8pocTOsnm7OGC&si=hnAr6duDNldd_lUX", "Web", "🌐", "Build modern websites."),
+        GGPlaylist("HTML", "https://youtube.com/playlist?list=PLFdRPn51z3CbRqTuLi_YgGP_u_iCJXQl-&si=KtvchdaVyZFK0Ub-", "Web", "🧱", "Learn HTML structure."),
+        GGPlaylist("CSS", "https://youtube.com/playlist?list=PLFdRPn51z3CbPng0QA2HYXyR69Ugtg5D-&si=tuVbrYN--K6v49fV", "Web", "🎨", "Create beautiful web designs."),
+        GGPlaylist("JavaScript", "https://youtube.com/playlist?list=PLFdRPn51z3CapAgItE8qj49JB9q-pnq0n&si=CuC5eEwoY252ZGTj", "Web", "✨", "Learn JavaScript."),
+        GGPlaylist("React JS", "https://youtube.com/playlist?list=PLFdRPn51z3CbruMRbYVQGUClLr3YDxGNG&si=pNnSt1J-FkPK68B2", "Web", "⚛️", "Build React interfaces."),
+        GGPlaylist("Express JS", "https://youtube.com/playlist?list=PLFdRPn51z3Ca7b6Lwdfp9-gKZIupYSQu5&si=hHe19MEFocP4UbPF", "Web", "🚂", "Build backend applications."),
+        GGPlaylist("MongoDB", "https://youtube.com/playlist?list=PLFdRPn51z3Ca2t1OF1sRwxzmaXtTQV8xS&si=Idja3WBNxuF5Bnuy", "SQL", "🍃", "Learn MongoDB and NoSQL."),
+        GGPlaylist("Live Projects", "https://youtube.com/playlist?list=PLFdRPn51z3CbRiEG8IApFhf2wnU-ta5pm&si=XmZycNBM-REnKmjT", "Projects", "🔥", "Explore practical projects.")
     )
+
+    private fun dp(value: Int): Int =
+        (value * resources.displayMetrics.density + 0.5f).toInt()
+
+    private fun sp(value: Float): Float = value
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -82,17 +92,21 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
         }
 
-        val scroll = ScrollView(this)
-        scroll.addView(content)
+        val scroll = ScrollView(this).apply {
+            isFillViewport = true
+            clipToPadding = false
+            addView(content)
+        }
 
         bottom = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            setBackgroundColor(Color.rgb(20, 20, 20))
+            setPadding(dp(6), dp(5), dp(6), dp(5))
+            setBackgroundColor(bg)
         }
 
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
-        root.addView(bottom, LinearLayout.LayoutParams(-1, 60))
+        root.addView(bottom, LinearLayout.LayoutParams(-1, dp(62)))
 
         setContentView(root)
         showPage("Home")
@@ -112,49 +126,44 @@ class MainActivity : Activity() {
         updateBottom()
     }
 
-    private fun topBar() {
+    private fun addTopBar() {
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(15, 12, 15, 12)
+            setPadding(dp(16), dp(9), dp(16), dp(9))
         }
 
         val logo = ImageView(this).apply {
             setImageResource(R.drawable.codewithgg_logo)
             scaleType = ImageView.ScaleType.FIT_CENTER
+            adjustViewBounds = true
+            contentDescription = "CodeWithGG logo"
         }
 
-        row.addView(logo, LinearLayout.LayoutParams(42, 42))
+        row.addView(logo, LinearLayout.LayoutParams(dp(38), dp(38)))
 
         val brand = TextView(this).apply {
             text = "CodeWithGG"
-            textSize = 21f
+            textSize = sp(19f)
             setTextColor(white)
             typeface = Typeface.DEFAULT_BOLD
-            setPadding(9, 0, 0, 0)
+            setPadding(dp(9), 0, 0, 0)
         }
 
         row.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
 
-        val search = TextView(this).apply {
-            text = "⌕"
-            textSize = 30f
-            setTextColor(white)
-            setPadding(10, 0, 10, 0)
-            setOnClickListener {
-                showPage("Courses")
-            }
+        val search = makeText("⌕", 27f, white, true).apply {
+            gravity = Gravity.CENTER
+            setPadding(dp(10), 0, dp(10), 0)
+            setOnClickListener { showPage("Courses") }
         }
 
         row.addView(search)
 
-        val profile = TextView(this).apply {
-            text = "●"
-            textSize = 24f
-            setTextColor(white)
-            setOnClickListener {
-                showPage("You")
-            }
+        val profile = makeText("●", 21f, white, true).apply {
+            gravity = Gravity.CENTER
+            setPadding(dp(8), 0, 0, 0)
+            setOnClickListener { showPage("You") }
         }
 
         row.addView(profile)
@@ -162,114 +171,146 @@ class MainActivity : Activity() {
     }
 
     private fun homePage() {
-        topBar()
-        addSearch()
+        addTopBar()
+        addSearchBox()
+        addCategoryChips()
 
-        addCategories()
+        sectionTitle("Recommended for you")
 
-        heading("Recommended for you")
+        filteredCourses().take(5).forEach { addCourseCard(it) }
 
-        val featured = playlists.take(5)
-        featured.forEach { courseCard(it) }
+        sectionTitle("All tutorials")
 
-        heading("Latest tutorials")
-        playlists.drop(5).forEach { courseCard(it) }
+        filteredCourses().forEach { addCourseCard(it) }
+
+        addBottomSpace()
     }
 
-    private fun addSearch() {
-        val search = EditText(this).apply {
+    private fun addSearchBox() {
+        val input = EditText(this).apply {
             hint = "Search courses and tutorials"
-            setHintTextColor(Color.LTGRAY)
+            setHintTextColor(muted)
             setTextColor(white)
-            textSize = 14f
+            textSize = sp(14f)
             setSingleLine(true)
-            setPadding(18, 12, 18, 12)
-            background = rounded(panel, 28)
+            setPadding(dp(16), dp(10), dp(16), dp(10))
+            background = rounded(chipColor, 28)
+            setText(searchQuery)
         }
 
-        content.addView(search, margins( -1, -2, 14, 4, 14, 12))
+        content.addView(
+            input,
+            margins(-1, dp(44), 14, 3, 14, 10)
+        )
 
-        search.addTextChangedListener(object : TextWatcher {
+        input.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                if (currentPage != "Home") return
-                val query = s.toString()
-                val matches = playlists.filter {
-                    it.title.contains(query, true) ||
-                    it.category.contains(query, true)
+                searchQuery = s?.toString().orEmpty()
+                if (currentPage == "Home") {
+                    rebuildFeed()
                 }
-                // Keep the home feed responsive while searching.
-                content.removeViews(
-                    3,
-                    (content.childCount - 3).coerceAtLeast(0)
-                )
-                matches.forEach { courseCard(it) }
             }
             override fun afterTextChanged(s: Editable?) {}
         })
     }
 
-    private fun addCategories() {
+    private fun rebuildFeed() {
+        content.removeAllViews()
+        homePage()
+    }
+
+    private fun addCategoryChips() {
         val horizontal = HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = false
+            clipToPadding = false
         }
 
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            setPadding(12, 5, 12, 12)
+            setPadding(dp(12), dp(3), dp(12), dp(10))
         }
 
         val categories = listOf(
-            "All", "Python", "Java", "SQL", "Web",
-            "Data Science", "DevOps", "Projects", "Other"
+            "All", "Python", "Java", "SQL",
+            "Web", "Data Science", "DevOps", "Projects", "Other"
         )
 
         categories.forEach { category ->
             val chip = TextView(this).apply {
                 text = category
-                textSize = 13f
+                textSize = sp(12f)
+                gravity = Gravity.CENTER
+                setPadding(dp(14), dp(8), dp(14), dp(8))
                 setTextColor(
                     if (selectedCategory == category) Color.BLACK else white
                 )
-                setPadding(16, 10, 16, 10)
                 background = rounded(
-                    if (selectedCategory == category) white else panel,
-                    24
+                    if (selectedCategory == category) white else chipColor,
+                    22
                 )
+
                 setOnClickListener {
                     selectedCategory = category
                     showPage("Home")
                 }
             }
 
-            row.addView(chip, margins(-2, -2, 0, 0, 8, 0))
+            row.addView(
+                chip,
+                LinearLayout.LayoutParams(-2, dp(34)).apply {
+                    marginEnd = dp(8)
+                }
+            )
         }
 
         horizontal.addView(row)
         content.addView(horizontal)
     }
 
-    private fun courseCard(item: GGPlaylist) {
+    private fun filteredCourses(): List<GGPlaylist> {
+        return playlists.filter { item ->
+            val categoryMatches =
+                selectedCategory == "All" ||
+                item.category == selectedCategory
+
+            val searchMatches =
+                item.title.contains(searchQuery, true) ||
+                item.description.contains(searchQuery, true) ||
+                item.category.contains(searchQuery, true)
+
+            categoryMatches && searchMatches
+        }
+    }
+
+    private fun addCourseCard(item: GGPlaylist) {
         val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(0, 0, 0, 12)
+            setPadding(0, 0, 0, dp(10))
         }
+
+        val screenWidth =
+            (resources.displayMetrics.widthPixels /
+                resources.displayMetrics.density).toInt()
+
+        val thumbHeight =
+            ((screenWidth - 24) * 9f / 16f).toInt()
 
         val thumbnail = FrameLayout(this).apply {
             background = GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
                 intArrayOf(
-                    Color.rgb(40, 45, 80),
-                    Color.rgb(90, 40, 120)
+                    Color.rgb(33, 47, 87),
+                    Color.rgb(80, 38, 104)
                 )
             ).apply {
-                cornerRadius = 15f
+                cornerRadius = dp(12).toFloat()
             }
+            isClickable = true
+            setOnClickListener { openCourse(item) }
         }
 
-        val emoji = TextView(this).apply {
-            text = item.emoji
-            textSize = 54f
+        val emoji = makeText(item.emoji, 42f, white, true).apply {
             gravity = Gravity.CENTER
         }
 
@@ -280,167 +321,166 @@ class MainActivity : Activity() {
 
         val play = TextView(this).apply {
             text = "▶"
-            textSize = 18f
+            textSize = sp(15f)
             gravity = Gravity.CENTER
             setTextColor(white)
             background = rounded(red, 30)
         }
 
-        val playParams = FrameLayout.LayoutParams(45, 35).apply {
-            gravity = Gravity.CENTER
-        }
-
-        thumbnail.addView(play, playParams)
+        thumbnail.addView(
+            play,
+            FrameLayout.LayoutParams(dp(42), dp(34), Gravity.CENTER)
+        )
 
         card.addView(
             thumbnail,
-            LinearLayout.LayoutParams(-1, 190).apply {
-                setMargins(12, 5, 12, 0)
+            LinearLayout.LayoutParams(-1, dp(thumbHeight)).apply {
+                setMargins(dp(12), dp(4), dp(12), 0)
             }
         )
 
         val info = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(14, 10, 14, 5)
+            setPadding(dp(14), dp(9), dp(14), dp(4))
         }
 
-        val courseLogo = TextView(this).apply {
+        val logo = TextView(this).apply {
             text = "GG"
-            textSize = 13f
+            textSize = sp(12f)
             gravity = Gravity.CENTER
             setTextColor(white)
-            background = rounded(blue, 30)
+            typeface = Typeface.DEFAULT_BOLD
+            background = rounded(Color.rgb(48, 89, 150), 30)
         }
 
-        info.addView(courseLogo, LinearLayout.LayoutParams(38, 38))
+        info.addView(logo, LinearLayout.LayoutParams(dp(36), dp(36)))
 
         val details = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(10, 0, 0, 0)
+            setPadding(dp(10), 0, dp(5), 0)
         }
 
-        details.addView(text(item.title, 15, white, true))
-        details.addView(text("CodeWithGG • ${item.category}", 12, muted, false))
-        details.addView(text(item.description, 11, muted, false))
+        details.addView(makeText(item.title, 14f, white, true))
+        details.addView(makeText("CodeWithGG • ${item.category}", 11f, muted, false))
 
         info.addView(details, LinearLayout.LayoutParams(0, -2, 1f))
 
-        val save = TextView(this).apply {
+        val bookmark = TextView(this).apply {
             text = if (isSaved(item)) "★" else "☆"
-            textSize = 25f
-            setTextColor(if (isSaved(item)) Color.YELLOW else white)
+            textSize = sp(22f)
+            setTextColor(if (isSaved(item)) Color.YELLOW else muted)
+            gravity = Gravity.CENTER
+            setPadding(dp(8), dp(5), dp(4), dp(5))
             setOnClickListener {
                 toggleSave(item)
                 showPage(currentPage)
             }
         }
 
-        info.addView(save)
+        info.addView(bookmark)
         card.addView(info)
 
-        card.setOnClickListener {
-            openCourse(item)
-        }
-
-        if (selectedCategory == "All" ||
-            item.category == selectedCategory ||
-            (selectedCategory == "Web" && item.category == "Web")) {
-            content.addView(card)
-        }
+        content.addView(card)
     }
 
     private fun shortsPage() {
-        topBar()
-        heading("Quick Learning")
+        addTopBar()
+        sectionTitle("Quick Learning")
 
         playlists.forEach { item ->
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
-                setPadding(15, 20, 15, 20)
-                background = GradientDrawable(
-                    GradientDrawable.Orientation.TL_BR,
-                    intArrayOf(
-                        Color.rgb(25, 55, 95),
-                        Color.rgb(85, 35, 110)
-                    )
-                ).apply {
-                    cornerRadius = 20f
-                }
+                setPadding(dp(18), dp(20), dp(18), dp(20))
+                background = rounded(cardColor, 16)
                 setOnClickListener { openCourse(item) }
             }
 
-            card.addView(text(item.emoji, 48, white, true))
-            card.addView(text(item.title, 20, white, true))
-            card.addView(text(item.description, 13, muted, false))
-            card.addView(text("▶  Watch tutorial", 14, white, true))
+            card.addView(makeText(item.emoji, 36f, white, true))
+            card.addView(makeText(item.title, 17f, white, true))
+            card.addView(makeText(item.description, 12f, muted, false))
+            card.addView(makeText("▶  Watch tutorial", 13f, cyan, true))
 
-            content.addView(card, margins(-1, 220, 12, 6, 12, 14))
+            content.addView(
+                card,
+                margins(-1, dp(175), 12, 5, 12, 12)
+            )
         }
+
+        addBottomSpace()
     }
 
     private fun learningPage() {
-        topBar()
-        heading("My Learning")
+        addTopBar()
+        sectionTitle("My Learning")
 
-        heading("Saved courses")
+        sectionTitle("Saved courses")
+
         val saved = playlists.filter { isSaved(it) }
 
         if (saved.isEmpty()) {
-            content.addView(text("No saved courses yet.", 14, muted, false))
+            emptyMessage("No saved courses yet.")
         } else {
-            saved.forEach { courseCard(it) }
+            saved.forEach { addCourseCard(it) }
         }
 
-        heading("Recently started")
+        sectionTitle("Recently started")
+
         val started = playlists.filter {
             startedIds().contains(it.playlistId)
         }
 
         if (started.isEmpty()) {
-            content.addView(text("Start a course to see it here.", 14, muted, false))
+            emptyMessage("Open a course to see it here.")
         } else {
-            started.forEach { courseCard(it) }
+            started.forEach { addCourseCard(it) }
         }
+
+        addBottomSpace()
     }
 
     private fun profilePage() {
-        topBar()
+        addTopBar()
 
         val profile = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            setPadding(20, 25, 20, 25)
-            background = rounded(panel, 20)
+            setPadding(dp(18), dp(22), dp(18), dp(22))
+            background = rounded(cardColor, 18)
         }
 
         val logo = ImageView(this).apply {
             setImageResource(R.drawable.codewithgg_logo)
             scaleType = ImageView.ScaleType.FIT_CENTER
+            adjustViewBounds = true
+            contentDescription = "Official CodeWithGG logo"
         }
 
-        profile.addView(logo, LinearLayout.LayoutParams(150, 120))
+        profile.addView(logo, LinearLayout.LayoutParams(dp(120), dp(100)))
 
-        profile.addView(text("CodeWithGG", 27, white, true))
-        profile.addView(text("LEARN • PRACTICE • BUILD", 12, muted, true))
+        profile.addView(makeText("CodeWithGG", 22f, white, true))
+        profile.addView(makeText("LEARN • PRACTICE • BUILD", 11f, cyan, true))
 
-        content.addView(profile, margins(-1, -2, 14, 12, 14, 20))
+        content.addView(
+            profile,
+            margins(-1, -2, 14, 8, 14, 18)
+        )
 
-        heading("Your account")
-        content.addView(info("Platform", "CodeWithGG Learning"))
-        content.addView(info("Playlists", "21 learning playlists"))
-        content.addView(info("Saved courses", "${savedIds().size}"))
-        content.addView(info("Started courses", "${startedIds().size}"))
+        sectionTitle("Your learning profile")
+        addInfo("Platform", "CodeWithGG Learning")
+        addInfo("Playlists", "21 tutorials")
+        addInfo("Saved courses", savedIds().size.toString())
+        addInfo("Started courses", startedIds().size.toString())
 
-        heading("Contact CodeWithGG")
+        sectionTitle("Contact CodeWithGG")
 
         val phone = Button(this).apply {
-            text = "☎  +91 7709 3737 09"
+            text = "☎   +91 7709 3737 09"
+            textSize = sp(14f)
             isAllCaps = false
             setTextColor(white)
-            background = rounded(Color.rgb(30, 110, 80), 14)
-
+            background = rounded(Color.rgb(35, 100, 75), 12)
             setOnClickListener {
                 startActivity(
                     Intent(
@@ -451,11 +491,14 @@ class MainActivity : Activity() {
             }
         }
 
-        content.addView(phone, margins(-1, -2, 14, 5, 14, 12))
+        content.addView(phone, margins(-1, dp(48), 14, 4, 14, 10))
 
         val share = Button(this).apply {
             text = "Share CodeWithGG"
+            textSize = sp(14f)
             isAllCaps = false
+            setTextColor(white)
+            background = rounded(chipColor, 12)
             setOnClickListener {
                 val intent = Intent(Intent.ACTION_SEND).apply {
                     type = "text/plain"
@@ -468,13 +511,31 @@ class MainActivity : Activity() {
             }
         }
 
-        content.addView(share, margins(-1, -2, 14, 5, 14, 20))
+        content.addView(share, margins(-1, dp(48), 14, 2, 14, 15))
+        addBottomSpace()
+    }
+
+    private fun addInfo(title: String, value: String) {
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(14), dp(10), dp(14), dp(10))
+            background = rounded(cardColor, 12)
+        }
+
+        box.addView(makeText(title, 11f, muted, false))
+        box.addView(makeText(value, 14f, white, true))
+
+        content.addView(box, margins(-1, -2, 14, 3, 14, 7))
     }
 
     private fun openCourse(item: GGPlaylist) {
+        if (item.playlistId.isBlank()) {
+            Toast.makeText(this, "Invalid playlist link", Toast.LENGTH_SHORT).show()
+            return
+        }
+
         val ids = startedIds().toMutableSet()
         ids.add(item.playlistId)
-
         prefs.edit().putStringSet("started", ids).apply()
 
         startActivity(
@@ -491,7 +552,7 @@ class MainActivity : Activity() {
     private fun startedIds(): Set<String> =
         prefs.getStringSet("started", emptySet())?.toSet() ?: emptySet()
 
-    private fun isSaved(item: GGPlaylist) =
+    private fun isSaved(item: GGPlaylist): Boolean =
         savedIds().contains(item.playlistId)
 
     private fun toggleSave(item: GGPlaylist) {
@@ -503,14 +564,14 @@ class MainActivity : Activity() {
     private fun updateBottom() {
         bottom.removeAllViews()
 
-        val items = listOf(
+        val tabs = listOf(
             "Home" to "⌂",
             "Shorts" to "▶",
             "Learning" to "▣",
             "You" to "●"
         )
 
-        items.forEach { (name, symbol) ->
+        tabs.forEach { (name, symbol) ->
             val tab = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
@@ -518,19 +579,19 @@ class MainActivity : Activity() {
             }
 
             tab.addView(
-                text(
+                makeText(
                     symbol,
-                    21,
-                    if (currentPage == name) red else white,
+                    19f,
+                    if (currentPage == name) red else muted,
                     true
                 )
             )
 
             tab.addView(
-                text(
+                makeText(
                     name,
-                    10,
-                    if (currentPage == name) red else muted,
+                    10f,
+                    if (currentPage == name) white else muted,
                     false
                 )
             )
@@ -539,36 +600,33 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun heading(value: String) {
+    private fun sectionTitle(title: String) {
         content.addView(
-            text(value, 20, white, true),
-            margins(-1, -2, 15, 14, 12, 9)
+            makeText(title, 18f, white, true),
+            margins(-1, -2, 15, 10, 12, 8)
         )
     }
 
-    private fun info(title: String, value: String): LinearLayout {
-        val box = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(15, 12, 15, 12)
-            background = rounded(panel, 13)
-        }
-
-        box.addView(text(title, 11, muted, false))
-        box.addView(text(value, 15, white, true))
-
-        content.addView(box, margins(-1, -2, 14, 4, 14, 8))
-        return box
+    private fun emptyMessage(message: String) {
+        content.addView(
+            makeText(message, 13f, muted, false),
+            margins(-1, -2, 16, 6, 16, 12)
+        )
     }
 
-    private fun text(
+    private fun addBottomSpace() {
+        content.addView(View(this), LinearLayout.LayoutParams(1, dp(16)))
+    }
+
+    private fun makeText(
         value: String,
-        size: Int,
+        size: Float,
         color: Int,
         bold: Boolean
     ): TextView {
         return TextView(this).apply {
             text = value
-            textSize = size.toFloat()
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, size)
             setTextColor(color)
             if (bold) typeface = Typeface.DEFAULT_BOLD
         }
@@ -577,7 +635,7 @@ class MainActivity : Activity() {
     private fun rounded(color: Int, radius: Int): GradientDrawable {
         return GradientDrawable().apply {
             setColor(color)
-            cornerRadius = radius.toFloat()
+            cornerRadius = dp(radius).toFloat()
         }
     }
 
@@ -589,8 +647,11 @@ class MainActivity : Activity() {
         right: Int,
         bottom: Int
     ): LinearLayout.LayoutParams {
-        return LinearLayout.LayoutParams(width, height).apply {
-            setMargins(left, top, right, bottom)
+        return LinearLayout.LayoutParams(
+            width,
+            height
+        ).apply {
+            setMargins(dp(left), dp(top), dp(right), dp(bottom))
         }
     }
 }
