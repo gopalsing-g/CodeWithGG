@@ -372,10 +372,10 @@ class MainActivity : Activity() {
             setPadding(dp(18), dp(13), dp(18), dp(12))
         }
 
-        val logoFrame = FrameLayout(this).apply {
-            background = rounded(lime, 15)
-            elevation = dp(4).toFloat()
-        }
+        // val logoFrame = FrameLayout(this).apply {
+        //     background = rounded(lime, 15)
+        //     elevation = dp(4).toFloat()
+        // }
 
         val logoId = resources.getIdentifier(
             "codewithgg_logo",
