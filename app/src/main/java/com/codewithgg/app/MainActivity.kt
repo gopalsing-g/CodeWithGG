@@ -1373,7 +1373,7 @@ class MainActivity : Activity() {
 
         content.addView(
             txt(
-                "Ready to level up your coding skills? CodeWithGG brings you easy-to-follow tutorials, practical examples, and real-world hands-on Industrial projects. For details, get in touch with 📞 Gopalsing Girase: +91-7709373709",
+                "Ready to level up your coding skills? CodeWithGG brings you easy-to-follow tutorials, practical examples, and real-world hands-on Corporate & Industrial projects. For details, get in touch with 📞 Gopalsing Girase: +91-7709373709",
                 13f,
                 muted
             )
