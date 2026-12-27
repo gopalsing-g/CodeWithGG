@@ -414,7 +414,7 @@ class MainActivity : Activity() {
         }
 
         brand.addView(txt("CodeWithGG", 20f, white, true))
-        brand.addView(txt("DEVELOPER LEARNING STUDIO", 9f, lime, true))
+        brand.addView(txt("LEARNING IT DEVELOPERS & TESTERS", 9f, lime, true))
 
         header.addView(
             brand,
@@ -553,7 +553,7 @@ class MainActivity : Activity() {
         }
 
         banner.addView(
-            txt("CODEWITHGG  /  DEVELOPER STUDIO", 10f, lime, true)
+            txt("CODEWITHGG  /  DEVELOPERS & TESTERS", 10f, lime, true)
         )
 
         space(banner, 13)
@@ -1349,13 +1349,13 @@ class MainActivity : Activity() {
         }
 
         space(profile, 15)
-        profile.addView(txt("CodeWithGG Studio", 23f, white, true))
+        profile.addView(txt("CodeWithGG", 23f, white, true))
         profile.addView(txt("LEARN  •  PRACTICE  •  BUILD", 11f, lime, true))
 
         space(profile, 10)
 
         profile.addView(
-            txt("Welcome to your developer journey!", 12f, muted)
+            txt("Welcome to your developer & tester journey!", 12f, muted)
         )
 
         content.addView(profile)
@@ -1373,7 +1373,7 @@ class MainActivity : Activity() {
 
         content.addView(
             txt(
-                "CodeWithGG is a programming learning platform featuring tutorials, practical examples, and project-based learning.",
+                "Ready to level up your coding skills? CodeWithGG brings you easy-to-follow tutorials, practical examples, and real-world hands-on Industrial projects. For details, get in touch with 📞 Gopalsing Girase: +91-7709373709",
                 13f,
                 muted
             )
@@ -1640,7 +1640,7 @@ class MainActivity : Activity() {
         heading(
             content,
             "Notifications",
-            "Updates from your learning studio."
+            "Updates from your learning."
         )
 
         val notices = listOf(
