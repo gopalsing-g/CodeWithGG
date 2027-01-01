@@ -14,6 +14,7 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import android.content.ContentValues
 import android.content.Intent
+import android.net.Uri
 import android.text.InputType
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.MultiFormatWriter
@@ -110,7 +111,7 @@ class InstituteDB(context: android.content.Context) :
             put("course", course)
             put("batch", batch)
             put("total_fee", totalFee)
-            put("paid_fee", paidFee)
+            put("paid_fee", 0)
             put("pin", pin)
         }
 
@@ -647,6 +648,12 @@ class MainActivity : Activity() {
         )
 
         button(
+            "Explore 21 YouTube Playlists",
+            { showPlaylists() },
+            true
+        )
+
+        button(
             "Admin Login",
             { loginDialog("Admin") },
             true
@@ -780,6 +787,11 @@ class MainActivity : Activity() {
         )
 
         button(
+            "CodeWithGG Learning Playlists",
+            { showPlaylists() }
+        )
+
+        button(
             "Student Directory",
             { showStudents() }
         )
@@ -826,9 +838,14 @@ class MainActivity : Activity() {
         )
 
         button(
-            "Scan Student QR",
-            { startQrAttendanceScanner() },
+            "CodeWithGG Learning Playlists",
+            { showPlaylists() },
             true
+        )
+
+        button(
+            "Scan Student QR",
+            { startQrAttendanceScanner() }
         )
 
         button(
@@ -999,6 +1016,96 @@ class MainActivity : Activity() {
             "Back to Dashboard",
             { backToDashboard() }
         )
+    }
+
+
+    // ---------------- CODEWITHGG YOUTUBE PLAYLISTS ----------------
+
+    private data class GGPlaylist(
+        val title: String,
+        val category: String,
+        val emoji: String,
+        val url: String
+    )
+
+    private val ggPlaylists = listOf(
+        GGPlaylist("Python Programming", "Python", "🐍", "https://youtube.com/playlist?list=PLSurjEvTb-5o&si=K43gNaOjx02vU9fN"),
+        GGPlaylist("SQL and Database", "SQL", "🗄️", "https://youtube.com/playlist?list=PLetcuWj62VEk&si=x7SvzRTLtEJ92NHF"),
+        GGPlaylist("DevOps", "DevOps", "⚙️", "https://youtube.com/playlist?list=PLMCxKiEQHe14&si=Z7n5BAhLync77sED"),
+        GGPlaylist("SAP ABAP", "Other", "💼", "https://youtube.com/playlist?list=PLbIO8Ufyl81A&si=W3IUVYQ5L_IqPmRP"),
+        GGPlaylist("Logical Pattern Programs", "Python", "🧩", "https://youtube.com/playlist?list=PLFdRPn51z3CZ0nLC0Ie-ibPJ1Gek2uvyq&si=80GtMwCCVr1OO4KL"),
+        GGPlaylist("CRUD Operations", "SQL", "🔄", "https://youtube.com/playlist?list=PLFdRPn51z3CZ3BiMNrT_nPbQ011iTa-WJ&si=cYk5LCRp5Wp-M8VIK"),
+        GGPlaylist("Software Tester", "Other", "🧪", "https://youtube.com/playlist?list=PLFdRPn51z3CawTnTNL33FAv37_qZqmpJ5&si=UcWB0jXpcHJ6BMhf"),
+        GGPlaylist("Software Developer", "Other", "💻", "https://youtube.com/playlist?list=PLFdRPn51z3CYwcJQC6nonMLaSPDi9X6Zb&si=UpU4wy7oVS86b2xV"),
+        GGPlaylist("Java Tester", "Java", "☕", "https://youtube.com/playlist?list=PLFdRPn51z3CawTnTNL33FAv37_qZqmpJ5&si=UcWB0jXpcHJ6BMhf"),
+        GGPlaylist("Java J2SE Developer", "Java", "☕", "https://youtube.com/playlist?list=PLFdRPn51z3CbPYo_LOkGoaMjSoOmeYZP1&si=WmBaMRJNbevwgz78"),
+        GGPlaylist("Java J2EE Developer", "Java", "🚀", "https://youtube.com/playlist?list=PLFdRPn51z3CarBaANQ7Wtwa_9jIaVBMeX&si=2p103GghJleUd0i5"),
+        GGPlaylist("Data Analyst", "Data Science", "📊", "https://youtube.com/playlist?list=PLIly_r6Jg8zk&si=ciiScA9sQAUC7oEx"),
+        GGPlaylist("Data Science", "Data Science", "🤖", "https://youtube.com/playlist?list=PLIly_r6Jg8zk&si=ciiScA9sQAUC7oEx"),
+        GGPlaylist("Web Development", "Web", "🌐", "https://youtube.com/playlist?list=PLFdRPn51z3CZsXrwsT2e8pocTOsnm7OGC&si=hnAr6duDNldd_lUX"),
+        GGPlaylist("HTML", "Web", "🧱", "https://youtube.com/playlist?list=PLFdRPn51z3CbRqTuLi_YgGP_u_iCJXQl-&si=KtvchdaVyZFK0Ub-"),
+        GGPlaylist("CSS", "Web", "🎨", "https://youtube.com/playlist?list=PLFdRPn51z3CbPng0QA2HYXyR69Ugtg5D-&si=tuVbrYN--K6v49fV"),
+        GGPlaylist("JavaScript", "Web", "✨", "https://youtube.com/playlist?list=PLFdRPn51z3CapAgItE8qj49JB9q-pnq0n&si=CuC5eEwoY252ZGTj"),
+        GGPlaylist("React JS", "Web", "⚛️", "https://youtube.com/playlist?list=PLFdRPn51z3CbruMRbYVQGUClLr3YDxGNG&si=pNnSt1J-FkPK68B2"),
+        GGPlaylist("Express JS", "Web", "🚂", "https://youtube.com/playlist?list=PLFdRPn51z3Ca7b6Lwdfp9-gKZIupYSQu5&si=hHe19MEFocP4UbPF"),
+        GGPlaylist("MongoDB", "SQL", "🍃", "https://youtube.com/playlist?list=PLFdRPn51z3Ca2t1OF1sRwxzmaXtTQV8xS&si=Idja3WBNxuF5Bnuy"),
+        GGPlaylist("Live Projects", "Projects", "🔥", "https://youtube.com/playlist?list=PLFdRPn51z3CbRiEG8IApFhf2wnU-ta5pm&si=XmZycNBM-REnKmjT")
+    )
+
+    private fun showPlaylists() {
+        page(
+            "CodeWithGG Learning",
+            "21 curated YouTube playlists • Select a course to start learning"
+        )
+
+        card(
+            "Learn. Build. Grow.",
+            "Explore programming, databases, web development, data science and live projects."
+        )
+
+        val categories = listOf("All", "Python", "Java", "SQL", "Web", "Data Science", "DevOps", "Projects", "Other")
+        categories.forEach { category ->
+            button(category) {
+                showPlaylistCategory(category)
+            }
+        }
+
+        button("View All 21 Playlists", { showPlaylistCategory("All") }, true)
+        button("Back", { backToDashboard() })
+    }
+
+    private fun showPlaylistCategory(category: String) {
+        page(
+            if (category == "All") "All 21 Playlists" else "$category Playlists",
+            "Tap any course to open its YouTube playlist"
+        )
+
+        val filtered = if (category == "All") ggPlaylists
+                       else ggPlaylists.filter { it.category == category }
+
+        card(
+            "${filtered.size} Learning Playlists",
+            "Courses open in the YouTube app when available, otherwise in your browser."
+        )
+
+        filtered.forEachIndexed { index, playlist ->
+            button(
+                "${playlist.emoji}  ${index + 1}. ${playlist.title}  ›",
+                { openPlaylist(playlist) }
+            )
+        }
+
+        button("All Categories", { showPlaylists() })
+        button("Back to Dashboard", { backToDashboard() })
+    }
+
+    private fun openPlaylist(playlist: GGPlaylist) {
+        try {
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(playlist.url))
+            startActivity(intent)
+        } catch (e: Exception) {
+            toast("Unable to open YouTube playlist")
+        }
     }
 
     // ---------------- QR GENERATION ----------------
@@ -1653,9 +1760,14 @@ class MainActivity : Activity() {
         )
 
         button(
-            "My Student QR Code",
-            { showStudentQr(s) },
+            "Browse Learning Playlists",
+            { showPlaylists() },
             true
+        )
+
+        button(
+            "My Student QR Code",
+            { showStudentQr(s) }
         )
 
         button(
