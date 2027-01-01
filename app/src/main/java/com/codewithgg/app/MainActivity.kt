@@ -1065,9 +1065,7 @@ class MainActivity : Activity() {
 
         val categories = listOf("All", "Python", "Java", "SQL", "Web", "Data Science", "DevOps", "Projects", "Other")
         categories.forEach { category ->
-            button(category) {
-                showPlaylistCategory(category)
-            }
+            button(category, { showPlaylistCategory(category) })
         }
 
         button("View All 21 Playlists", { showPlaylistCategory("All") }, true)
